@@ -26,6 +26,9 @@ function value(game, p, hand, craving = game.craving) {
 const bundles = (h, max) => { const o = []; for (let a = 0; a < 8; a++) if (h[a]) { const x = Array(8).fill(0); x[a] = 1; o.push(x); if (max > 1) for (let b = a; b < 8; b++) { const y = x.slice(); y[b]++; if (y[b] <= h[b]) o.push(y); } } return o; };
 const plus = (h, a, b) => h.map((x, i) => x + a[i] - b[i]);
 const rival = (game, p, ok = () => true) => { const all = game.players.filter(q => q !== p && !game.can(q, 'safe')), o = all.filter(ok), l = o.length ? o : all.length ? all : game.players.filter(q => q !== p); const s = new Map(l.map(q => [q, q.points + 5 * game.rnd()])); return l.sort((a, b) => s.get(b) - s.get(a))[0]; };
+const price = x => x.reduce((q, n, g) => q + n * RARE[g], 0), one = g => { const x = Array(8).fill(0); x[g]++; return x; };
+const WANTS = [0, 1, 2, 3, 4, 5, 6].flatMap(a => [one(a), ...[0, 1, 2, 3, 4, 5, 6].filter(b => b >= a).map(b => { const x = one(a); x[b]++; return x; })]);
+const chance = y => y.reduce((q, n, g) => q * (n ? (1.15 - .28 * RARE[g]) * (n > 1 ? .75 : 1) : 1), 1); // how likely it is that someone has this
 function choose(game, p) { // which recipes and missions to keep
   const c = game.cfg, L = p.look, cost = x => x.need.reduce((a, n, g) => a + n * RARE[g], 0), combos = (n, k) => { const o = []; const go = (s, a) => { if (a.length === k) return o.push(a); for (let i = s; i < n; i++) go(i + 1, a.concat(i)); }; go(0, []); return o; };
   let best = null; for (const a of combos(L.recipes[2].length, c.keep[2])) for (const b of combos(L.recipes[3].length, c.keep[3])) for (const d of combos(L.recipes[4].length, c.keep[4])) { const l = [...a.map(i => L.recipes[2][i]), ...b.map(i => L.recipes[3][i]), ...d.map(i => L.recipes[4][i])].map(i => FOODS[i]); const v = l.reduce((s, x) => s + (x.pts + game.extra(p, x.id) + (x.bonus ? SURE[x.bonus] : 0)) / cost(x), 0) - .06 * [0, 1, 2, 3, 4, 5, 6].filter(g => l.some(x => x.need[g])).length + .1 * game.rnd(); if (!best || v > best.v) best = { v, r: { 2: a, 3: b, 4: d }, l }; }
@@ -42,7 +45,7 @@ function serveMove(game, p) {
   const g = p.hand.findIndex((x, i) => x >= 3 && r.v - value(game, p, p.hand.map((c, j) => j === i ? c - 3 : c)).v < 1.5); if (g >= 0) return { t: 'triple', g }; return null;
 }
 function targeted(game, p, m) { const b = FOODS[m.food].bonus; { if (b === 'take') m.target = rival(game, p, q => size(q.hand)).id; if (b === 'stop') m.target = rival(game, p, q => size(q.hand) > 2 && !q.closed).id; if (b === 'guess') { const q = rival(game, p, x => size(x.hand) > 2); m.target = q.id; m.g = [0, 1, 2][game.int(3)]; m.n = 1; }
-    if (b === 'clear' && p.recipes.length > 4) { const f = p.recipes.filter(id => id !== m.food).map(id => ({ id, c: FOODS[id].need.reduce((a, n, g) => a + Math.max(0, n - p.hand[g]) * RARE[g], 0) })).sort((x, y) => y.c - x.c)[0]; if (f && f.c >= 2.5) m.drop = f.id; } return m; } }
+    if (b === 'clear' && p.recipes.length > 1) { const f = p.recipes.filter(id => id !== m.food).map(id => ({ id, c: FOODS[id].need.reduce((a, n, g) => a + Math.max(0, n - p.hand[g]) * RARE[g], 0) })).sort((x, y) => y.c - x.c)[0]; if (f && f.c >= 1.5) m.drop = f.id; } return m; } }
 function next(game, p) { // the next thing this player would do now, or null
   const t = game.turn; if (p.scout) return serveMove(game, p);
   if (game.phase === 'setup') { if (p.ready) return null; if (game.cfg.shared && !p.partner) { const o = game.shuffle(game.players.filter(q => q !== p)); return { t: 'partner', with: (o.find(q => !q.chosenBy) || o[0]).id }; } return choose(game, p); }
@@ -50,9 +53,10 @@ function next(game, p) { // the next thing this player would do now, or null
     const base = value(game, p, p.hand).v;
     if (t.who === p.id) {
       if (!t.offer) {
+        // a rare ingredient is worth 2 common ones, so offers are often 1 for 2 or 2 for 1
         const cost = bundles(p.hand, 2).map(b => ({ b, c: base - value(game, p, p.hand.map((x, i) => x - b[i])).v - .15 * size(b) })).sort((a, b) => a.c - b.c); if (!cost.length) return { t: 'skip' };
-        const give = cost[Math.min(cost.length - 1, game.int(2))].b, left = p.hand.map((x, i) => x - give[i]); let want = null, bw = 0;
-        for (let g = 0; g < 7; g++) if (!give[g]) { const y = left.slice(); y[g]++; const w = value(game, p, y).v / Math.sqrt(RARE[g]); if (w > bw) { bw = w; want = g; } } const o = { t: 'offer', give, want }; if (game.can(p, 'trader') && p.recipes.length > 3) o.recipe = p.recipes.map(id => ({ id, c: FOODS[id].need.reduce((a, n, g) => a + Math.max(0, n - p.hand[g]) * RARE[g], 0) })).sort((x, y) => y.c - x.c)[0].id; return o;
+        let best = null; for (const { b } of cost.slice(0, 7)) for (const y of WANTS) { if (y.some((n, g) => n && b[g])) continue; const r = price(y) / price(b); if (r < .75 || r > 1.35) continue; const s = (value(game, p, plus(p.hand, y, b)).v - base) * chance(y) + .25 * game.rnd(); if (!best || s > best.s) best = { s, b, y }; }
+        const give = best ? best.b : cost[0].b, want = best ? best.y : null, o = { t: 'offer', give, want }; if (game.can(p, 'trader') && p.recipes.length > 3) o.recipe = p.recipes.map(id => ({ id, c: FOODS[id].need.reduce((a, n, g) => a + Math.max(0, n - p.hand[g]) * RARE[g], 0) })).sort((x, y) => y.c - x.c)[0].id; return o;
       }
       const waiting = game.players.some(q => q !== p && !t.answers[q.id] && (q.bot || q.online)); let best = null;
       for (const [id, a] of Object.entries(t.answers)) if (a.give) { const d = value(game, p, plus(p.hand, a.give, t.offer.give)).v - base; if (d > .3 && (!best || d > best.d)) best = { d, id }; }
@@ -60,7 +64,8 @@ function next(game, p) { // the next thing this player would do now, or null
       return { t: 'skip' };
     }
     if (t.offer && !t.answers[p.id]) {
-      let best = null; for (const b of bundles(p.hand, 2)) { if (b.some((x, i) => x && t.offer.give[i])) continue; const d = value(game, p, plus(p.hand, t.offer.give, b)).v - base; if (d <= (t.offer.recipe !== null ? -.5 : .3)) continue; const s = d + (t.offer.recipe !== null ? .8 : 0) + (t.offer.want !== null && b[t.offer.want] ? 4 : 0) - .1 * size(b); if (!best || s > best.s) best = { s, b }; }
+      let best = null; const w = t.offer.want, fit = b => { if (!w) return 0; let c = 0; for (let g = 0; g < 8; g++) c += Math.min(w[g], b[g]); return 4 * c / size(w); }, all = bundles(p.hand, 2); if (w && size(w) > 2 && w.every((c, g) => p.hand[g] >= c)) all.push(w.slice());
+      for (const b of all) { if (b.some((x, i) => x && t.offer.give[i])) continue; const d = value(game, p, plus(p.hand, t.offer.give, b)).v - base; if (d <= (t.offer.recipe !== null ? -.5 : .3)) continue; const s = d + (t.offer.recipe !== null ? .8 : 0) + fit(b) + 1.5 * Math.min(0, price(b) - .8 * price(t.offer.give)); if (!best || s > best.s) best = { s, b }; }
       return best ? { t: 'answer', give: best.b } : { t: 'answer', pass: true };
     }
   }

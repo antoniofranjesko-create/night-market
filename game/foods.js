@@ -21,7 +21,7 @@ const BONUS = {
   scout: { name: 'First pick', text: 'Look at the top 3 ingredients. Keep 1.' },
   queue: { name: 'Priority pass', text: 'Tonight, if others pick your stall too, you get it and they do not. Two passes cancel out.' },
   stop: { name: 'Closed sign', text: 'Choose a player. They cannot serve any more food today.' },
-  clear: { name: 'Clear-out', text: 'You may give up 1 recipe to draw 2 ingredients.' },
+  clear: { name: 'Clear-out', text: 'You may change 1 recipe for a new one of the same size and draw 1 ingredient.' },
   guess: { name: 'Good guess', text: 'Name a player, an ingredient and how many they have. If exact, take up to 2.' }
 };
 // Missions are proved by the foods lying in front of you. count(food) says which foods help.
