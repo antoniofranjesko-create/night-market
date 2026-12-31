@@ -1,0 +1,19 @@
+@font-face{font-family:Bungee;src:url(fonts/bungee-latin-400-normal.woff2) format('woff2');font-display:swap}
+@font-face{font-family:Barlow;font-weight:500;src:url(fonts/barlow-latin-500-normal.woff2) format('woff2');font-display:swap}
+@font-face{font-family:Barlow;font-weight:700;src:url(fonts/barlow-latin-700-normal.woff2) format('woff2');font-display:swap}
+@font-face{font-family:'Barlow Condensed';font-weight:700;src:url(fonts/barlow-condensed-latin-700-normal.woff2) format('woff2');font-display:swap}
+:root{color-scheme:light;--ground:#f4f6f8;--panel:#fff;--ink:#17233f;--soft:#56637f;--line:#d3dae6;--blue:#1d5fc2;--red:#d8352a;--good:#1f7a41;--gold:#ffcf4a;--pick:#e5effc}
+body.night{color-scheme:dark;--ground:#13234a;--panel:#1d3263;--ink:#f3f6ff;--soft:#b4c2e4;--line:#36508c;--blue:#6fa6ff;--red:#ff7a6e;--good:#6fdc98;--pick:#2a4687}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--ground);color:var(--ink);font:500 17px/1.4 Barlow,system-ui,sans-serif;transition:background .2s}
+h1,h2,.sign{font-family:Bungee,'Arial Black',sans-serif;font-weight:400;line-height:1.05;margin:0}
+h3{margin:0;font:700 19px/1.2 Barlow,system-ui,sans-serif}
+p{margin:0}
+.ic{width:1.6em;height:1.6em;vertical-align:-.45em;flex:none}
+.many{display:inline-flex;flex-wrap:wrap;gap:1px;align-items:center}
+.awn{display:block;height:20px;background:linear-gradient(90deg,var(--c) 50%,#e4eaf4 0) 0 0/28px 100% round;-webkit-mask:radial-gradient(circle at 25% calc(100% - 7px),#000 7px,#0000 7.500px) 0 0/28px 100% round,radial-gradient(circle at 75% calc(100% - 7px),#000 7px,#0000 7.500px) 0 0/28px 100% round,linear-gradient(#000 0 0) 0 0/100% calc(100% - 7px) no-repeat;mask:radial-gradient(circle at 25% calc(100% - 7px),#000 7px,#0000 7.500px) 0 0/28px 100% round,radial-gradient(circle at 75% calc(100% - 7px),#000 7px,#0000 7.500px) 0 0/28px 100% round,linear-gradient(#000 0 0) 0 0/100% calc(100% - 7px) no-repeat}
+button{font:700 17px/1.2 Barlow,system-ui,sans-serif;color:inherit;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.late{color:var(--red)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

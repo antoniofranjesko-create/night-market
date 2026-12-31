@@ -1,0 +1,28 @@
+'use strict';
+// Every number in the game lives here. Change one, then run: npm run sim
+module.exports = {
+  version: '0.4.0',
+  seats: { min: 3, max: 8 },
+  days: 6,                 // host can pick 5, 6 or 7
+  startCards: 4,
+  morningCards: 3,
+  lastPlaceExtra: 2,       // extra cards each morning for whoever is last
+  extraStalls: 2,          // night market stalls = players + this
+  stallSizes: [2],         // how many cards each stall holds, dealt round in this order
+  // the ingredient deck: flour rice veg egg meat cheese fish mystery (120 cards, used ones are reshuffled)
+  deck: [23, 20, 23, 14, 14, 11, 11, 4],
+  copies: { 2: 8, 3: 5, 4: 3 },                 // copies of each recipe card, by number of ingredients: 72 + 60 + 36 = 168
+  look: { 2: 2, 3: 2, 4: 2 }, keep: { 2: 1, 3: 1, 4: 1 }, // recipes at the start: look at 2 of each size, keep 1 of each
+  growth: [2, 3],          // one more recipe on the first mornings: a small one on day 1, a medium one on day 2
+  recipes: 'replace',      // 'replace': a served recipe goes to your pile and you draw a new one. 'keep': the same 5 all game
+  recipeSwap: false,       // true: on your turn you may change one recipe instead of trading (not in the app's buttons yet)
+  missionLook: 4, missionKeep: 3, missionCopies: 2, // 32 mission cards, enough for 8 players
+  daily: false,            // true: one popular ingredient a day (version 0.2)
+  craving: [1, 1, 1, 1, 1, 2, 2],               // extra points for the popular ingredient
+  shared: false,           // true: shared missions with a partner (version 0.2)
+  specialities: false,     // true: everyone gets one (version 0.3), saved for later
+  clearOut: 2,             // give up a recipe, draw this many
+  tripleDraw: 2, guessMax: 2, peek: 3, maxOffer: 3,
+  // seconds
+  time: { setup: 120, morning: 6, turn: 30, deal: 3, orders: 15, board: 10, night: 30, reveal: 11 }
+};

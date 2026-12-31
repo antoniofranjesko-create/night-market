@@ -1,0 +1,10 @@
+{
+  "name": "night-market",
+  "version": "0.4.0",
+  "private": true,
+  "description": "Night Market: a trading and cooking game for phones and a shared screen",
+  "main": "server.js",
+  "scripts": { "start": "node server.js", "test": "node tools/check.js", "sim": "node tools/sim.js" },
+  "engines": { "node": ">=18" },
+  "dependencies": { "express": "^4.21.2", "qrcode": "^1.5.4", "socket.io": "^4.8.1" }
+}
