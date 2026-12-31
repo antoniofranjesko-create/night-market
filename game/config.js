@@ -1,7 +1,7 @@
 'use strict';
 // Every number in the game lives here. Change one, then run: npm run sim
 module.exports = {
-  version: '0.6.1',
+  version: '0.7.0',
   seats: { min: 3, max: 8 },
   days: 6,                 // host can pick 5, 6 or 7
   startCards: 4,
@@ -12,8 +12,9 @@ module.exports = {
   // the ingredient deck: flour rice veg egg meat cheese fish mystery (120 cards, used ones are reshuffled)
   deck: [23, 20, 23, 14, 14, 11, 11, 4],
   copies: { 2: 8, 3: 5, 4: 3 },                 // copies of each recipe card, by number of ingredients: 72 + 60 + 36 = 168
-  look: { 2: 2, 3: 2, 4: 0 }, keep: { 2: 1, 3: 1, 4: 0 }, // recipes at the start: look at 2 small and 2 medium, keep 1 of each
-  growth: [0, 0, 4],       // one more recipe on some mornings, by size: a large one on day 3
+  oneDeck: true,           // all recipes in one shuffled deck. false: a deck for each size, and a served recipe is replaced by the same size
+  look: { 0: 4 }, keep: { 0: 2 }, // recipes at the start: look at 4, keep 2. With a deck for each size, use { 2: 2, 3: 2, 4: 0 } and { 2: 1, 3: 1, 4: 0 }
+  growth: [],              // no more recipes later. [0, 0, 1] gives a third on day 3. With a deck for each size, the number is the size
   recipes: 'replace',      // 'replace': a served recipe goes to your pile and you draw a new one. 'keep': the same 5 all game
   recipeSwap: false,       // true: on your turn you may change one recipe instead of trading (not in the app's buttons yet)
   missionLook: 4, missionKeep: 3, missionCopies: 2, // 32 mission cards, enough for 8 players

@@ -12,12 +12,12 @@ class Game {
     this.rnd = opts.rnd || Math.random; this.day = 0; this.log = []; this.notes = []; this.seq = 0;
     // real decks: when one runs out, its used cards are shuffled back in
     this.deck = this.shuffle(c.deck.flatMap((n, g) => Array(n).fill(g))); this.used = [];
-    this.decks = {}; this.usedRecipes = { 2: [], 3: [], 4: [] }; for (const z of [2, 3, 4]) this.decks[z] = this.shuffle(FOODS.filter(x => x.size === z).flatMap(x => Array(c.copies[z]).fill(x.id)));
+    this.piles = c.oneDeck ? [0] : [2, 3, 4]; this.decks = {}; this.usedRecipes = {}; for (const z of this.piles) { this.decks[z] = this.shuffle(FOODS.filter(x => c.oneDeck || x.size === z).flatMap(x => Array(c.copies[x.size]).fill(x.id))); this.usedRecipes[z] = []; }
     const specs = this.shuffle((opts.specials || SPECIALS).map(x => x.id)), shared = this.shuffle(SHARED.map(x => x.id)), L = c.missionLook; let deal;
     do deal = this.shuffle(Array(c.missionCopies).fill(MISSIONS.map(x => x.id)).flat()); while (players.some((_, i) => new Set(deal.slice(i * L, i * L + L)).size < L)); // nobody is dealt two the same
     this.players = players.map((p, i) => ({ id: p.id, name: p.name, color: i, bot: !!p.bot, online: true, hand: zero(), points: 0, today: 0, recipes: [], served: [], missions: [], look: null, partner: null, chosenBy: null, shared: null, spec: c.specialities ? specs[i % specs.length] : null, used: false, net: 0, queue: false, closed: false, pick: null, ready: false, drew: zero(), got: null, scout: null, post: null, answers: {}, deal: null, trades: 0, empty: 0, noFood: 0, todayFoods: 0 }));
     for (const p of this.players) {
-      const r = {}; for (const z of [2, 3, 4]) { r[z] = []; for (let k = 0; k < c.look[z]; k++) { let i = this.decks[z].findIndex(f => !r[z].includes(f)); if (i < 0) i = 0; r[z].push(this.decks[z].splice(i, 1)[0]); } }
+      const r = {}; for (const z of this.piles) { r[z] = []; for (let k = 0; k < c.look[z]; k++) { let i = this.decks[z].findIndex(f => !r[z].includes(f)); if (i < 0) i = 0; r[z].push(this.decks[z].splice(i, 1)[0]); } }
       p.look = { recipes: r, missions: deal.slice(p.color * L, p.color * L + L) }; p.shared = { id: shared[p.color % shared.length], done: !c.shared }; this.draw(p, c.startCards);
     }
     this.cravings = this.shuffle([0, 1, 2, 3, 4, 5, 6]); this.craving = c.daily ? this.cravings.pop() : null; this.nextCraving = null; this.specials = opts.specials || SPECIALS;
@@ -32,8 +32,9 @@ class Game {
   draw(p, n) { const got = zero(); for (let i = 0; i < n; i++) { const g = this.top(); if (g < 0) break; p.hand[g]++; got[g]++; } return got; }
   spend(p, a) { a.forEach((n, g) => { p.hand[g] -= n; for (let i = 0; i < n; i++) this.used.push(g); }); }
   takeRandom(p) { const t = size(p.hand); if (!t) return -1; let u = this.int(t); for (let g = 0; g < 8; g++) { u -= p.hand[g]; if (u < 0) { p.hand[g]--; return g; } } return -1; }
-  newRecipe(p, z) { // the same size if there is one left, otherwise the nearest size
-    if (!this.decks[z].length) { this.decks[z] = this.shuffle(this.usedRecipes[z]); this.usedRecipes[z] = []; } if (!this.decks[z].length) z = [3, 2, 4].find(k => this.decks[k].length); if (!z) return false;
+  pileOf(food) { return this.cfg.oneDeck ? 0 : FOODS[food].size; }
+  newRecipe(p, z) { // from this pile, or the nearest size if it has run out
+    if (!this.decks[z].length) { this.decks[z] = this.shuffle(this.usedRecipes[z]); this.usedRecipes[z] = []; } if (!this.decks[z].length) z = this.piles.find(k => this.decks[k].length); if (z === undefined) return false;
     const i = this.decks[z].findIndex(f => !p.recipes.includes(f)); p.recipes.push(this.decks[z].splice(Math.max(0, i), 1)[0]); return true;
   }
 
@@ -59,15 +60,15 @@ class Game {
   }
   do_setup(p, m) {
     if (this.phase !== 'setup' || p.ready) return 'Not now.'; const c = this.cfg, ok = (a, from, n) => Array.isArray(a) && a.length === n && new Set(a).size === n && a.every(i => Number.isInteger(i) && i >= 0 && i < from.length);
-    if (!m.recipes || [2, 3, 4].some(z => !ok(m.recipes[z], p.look.recipes[z], c.keep[z]))) return 'Choose 1 small and 1 medium recipe.';
+    if (!m.recipes || this.piles.some(z => !ok(m.recipes[z], p.look.recipes[z], c.keep[z]))) return 'Choose your recipes.';
     if (!ok(m.missions, p.look.missions, c.missionKeep)) return `Choose ${c.missionKeep} missions.`; if (c.shared && !p.partner) return 'Choose a partner.';
-    p.recipes = [2, 3, 4].flatMap(z => m.recipes[z].map(i => p.look.recipes[z][i])); p.missions = m.missions.map(i => ({ id: p.look.missions[i], done: false }));
-    for (const z of [2, 3, 4]) this.decks[z].unshift(...p.look.recipes[z].filter((_, i) => !m.recipes[z].includes(i))); p.look = null; p.ready = true;
+    p.recipes = this.piles.flatMap(z => m.recipes[z].map(i => p.look.recipes[z][i])); p.missions = m.missions.map(i => ({ id: p.look.missions[i], done: false }));
+    for (const z of this.piles) this.decks[z].unshift(...p.look.recipes[z].filter((_, i) => !m.recipes[z].includes(i))); p.look = null; p.ready = true;
     if (this.players.every(x => x.ready)) this.nextDay();
   }
   autoSetup(p, choose) { // for computer players, and when the clock runs out
     if (this.cfg.shared && !p.partner) { const o = this.shuffle(this.players.filter(x => x !== p)), q = o.find(x => !x.chosenBy) || o[0]; this.do_partner(p, { with: q.id }); }
-    const c = this.cfg, first = n => Array.from({ length: n }, (_, i) => i); return this.do_setup(p, choose ? choose(this, p) : { recipes: { 2: first(c.keep[2]), 3: first(c.keep[3]), 4: first(c.keep[4]) }, missions: first(c.missionKeep) });
+    const c = this.cfg, first = n => Array.from({ length: n }, (_, i) => i); return this.do_setup(p, choose ? choose(this, p) : { recipes: Object.fromEntries(this.piles.map(z => [z, first(c.keep[z])])), missions: first(c.missionKeep) });
   }
 
   // ---------- phases ----------
@@ -75,7 +76,7 @@ class Game {
     this.day++; if (this.nextCraving !== null) { this.craving = this.nextCraving; this.nextCraving = null; }
     const pts = this.players.map(p => p.points), lo = Math.min(...pts), hi = Math.max(...pts);
     for (const p of this.players) this.endScout(p); for (const s of this.stalls) for (const g of s.cards) if (!s.win) this.used.push(g); this.stalls = [];
-    for (const p of this.players) { p.today = 0; p.todayFoods = 0; p.queue = false; p.closed = false; p.pick = null; p.got = null; const extra = lo < hi && p.points === lo ? this.cfg.lastPlaceExtra : 0; p.used = false; p.net = 0; const shop = this.can(p, 'shop'); p.drew = this.draw(p, this.cfg.morningCards + extra - (shop ? 1 : 0)); p.extra = extra; if (shop) this.look3(p); const z = this.cfg.growth[this.day - 1]; p.newRecipe = z && this.newRecipe(p, z) ? p.recipes[p.recipes.length - 1] : null; }
+    for (const p of this.players) { p.today = 0; p.todayFoods = 0; p.queue = false; p.closed = false; p.pick = null; p.got = null; const extra = lo < hi && p.points === lo ? this.cfg.lastPlaceExtra : 0; p.used = false; p.net = 0; const shop = this.can(p, 'shop'); p.drew = this.draw(p, this.cfg.morningCards + extra - (shop ? 1 : 0)); p.extra = extra; if (shop) this.look3(p); const z = this.cfg.growth[this.day - 1]; p.newRecipe = z && this.newRecipe(p, this.cfg.oneDeck ? 0 : z) ? p.recipes[p.recipes.length - 1] : null; }
     if (this.craving === null) this.say(`Day ${this.day}.`, 'day'); else this.say(`Day ${this.day}. Everyone wants ${ING[this.craving].name.toLowerCase()}: +${this.cfg.craving[this.craving]} for each food that uses it.`, 'day'); this.setPhase('morning', this.cfg.time.morning);
   }
   look3(p) { const cards = []; for (let i = 0; i < this.cfg.peek; i++) { const g = this.top(); if (g >= 0) cards.push(g); } p.scout = cards.length ? { cards, stalls: null } : null; }
@@ -159,13 +160,13 @@ class Game {
   }
   swap(p, q, got) { // p put up the offer, q gives 'got' for it
     const { give, recipe } = p.post; for (let g = 0; g < 8; g++) { p.hand[g] += got[g] - give[g]; q.hand[g] += give[g] - got[g]; }
-    if (recipe !== null) { p.recipes.splice(p.recipes.indexOf(recipe), 1); q.recipes.push(recipe); this.newRecipe(p, FOODS[recipe].size); }
+    if (recipe !== null) { p.recipes.splice(p.recipes.indexOf(recipe), 1); q.recipes.push(recipe); this.newRecipe(p, this.pileOf(recipe)); }
     for (const x of [p, q]) if (this.can(x, 'net') && x.net < 2) { x.net++; this.gain(x, 1); }
     this.say(`${p.name} swaps ${this.goods(p.post)} for ${words(got)} with ${q.name}.`, 'deal', p.id); p.post = null; p.answers = {}; p.trades++; q.trades++; p.deal = { n: this.seq, who: q.id, got, recipe: null }; q.deal = { n: this.seq, who: p.id, got: give, recipe };
   }
   do_change(p, m) { // Head chef
     if (!this.canServe()) return 'You can do this during the day.'; if (!this.can(p, 'changer') || p.used) return 'You cannot change a recipe now.'; const i = p.recipes.indexOf(m.food); if (i < 0) return 'You do not have that recipe.';
-    const z = FOODS[m.food].size; p.recipes.splice(i, 1); if (!this.newRecipe(p, z)) { p.recipes.push(m.food); return 'There are no recipe cards left.'; } this.usedRecipes[z].push(m.food); p.used = true; this.say(`${p.name} changes a recipe.`, 'bonus', p.id);
+    const z = this.pileOf(m.food); p.recipes.splice(i, 1); if (!this.newRecipe(p, z)) { p.recipes.push(m.food); return 'There are no recipe cards left.'; } this.usedRecipes[z].push(m.food); p.used = true; this.say(`${p.name} changes a recipe.`, 'bonus', p.id);
   }
   do_recycle(p, m) { // Recycler
     if (!this.canServe()) return 'You can do this during the day.'; if (!this.can(p, 'thrift') || p.used) return 'You cannot do that now.'; if (!isHand(m.give) || size(m.give) !== 2 || !covers(p.hand, m.give)) return 'Choose 2 ingredients to throw away.';
@@ -186,11 +187,11 @@ class Game {
     if (!p.recipes.includes(m.food)) return 'You do not have that recipe.'; const x = FOODS[m.food]; let u = Game.uses(p.hand, x.need), subbed = false; if (!u && ING[m.sub] && this.can(p, 'sub') && !p.used) { u = Game.swapOne(p.hand, x.need, m.sub); subbed = !!u; } if (!u) return 'You are missing an ingredient.';
     let q = null; if (['take', 'guess', 'stop'].includes(x.bonus) && this.anyTarget(p, x.bonus)) { q = this.target(p, m); if (!q) return 'Choose a player.'; if (x.bonus === 'stop' && q.closed) return `${q.name} is closed already.`; } if (q && x.bonus === 'guess' && !(ING[m.g] && Number.isInteger(m.n) && m.n >= 1)) return 'Choose an ingredient and a number.';
     if (subbed) p.used = true; this.spend(p, u); const ex = this.extra(p, x.id); this.gain(p, x.pts + ex); p.todayFoods++; p.served.push(x.id); this.say(`${p.name} serves ${x.name}${subbed ? `, using ${ING[m.sub].name.toLowerCase()} instead` : ''}: +${x.pts + ex}.`, 'serve', p.id);
-    if (this.cfg.recipes === 'replace') { p.recipes.splice(p.recipes.indexOf(x.id), 1); if (!this.newRecipe(p, x.size)) p.recipes.push(x.id); } // no recipe cards left at all: keep this one
+    if (this.cfg.recipes === 'replace') { p.recipes.splice(p.recipes.indexOf(x.id), 1); if (!this.newRecipe(p, this.pileOf(x.id))) p.recipes.push(x.id); } // no recipe cards left at all: keep this one
     if (x.bonus === 'draw') { p.drew = this.draw(p, 1); this.say(`${p.name} draws 1.`, 'bonus', p.id); }
     if (q && x.bonus === 'take') { const g = this.takeRandom(q); if (g >= 0) p.hand[g]++; this.say(g >= 0 ? `${p.name} takes 1 from ${q.name}.` : `${q.name} has nothing to take.`, 'bonus', p.id); }
     if (x.bonus === 'scout') this.look3(p);
-    if (x.bonus === 'clear' && p.recipes.includes(m.drop)) { const z = FOODS[m.drop].size; p.recipes.splice(p.recipes.indexOf(m.drop), 1); if (this.newRecipe(p, z)) this.usedRecipes[z].push(m.drop); else p.recipes.push(m.drop); p.drew = this.draw(p, this.cfg.clearOut); this.say(`${p.name} changes a recipe and draws ${this.cfg.clearOut}.`, 'bonus', p.id); }
+    if (x.bonus === 'clear' && p.recipes.includes(m.drop)) { const z = this.pileOf(m.drop); p.recipes.splice(p.recipes.indexOf(m.drop), 1); if (this.newRecipe(p, z)) this.usedRecipes[z].push(m.drop); else p.recipes.push(m.drop); p.drew = this.draw(p, this.cfg.clearOut); this.say(`${p.name} changes a recipe and draws ${this.cfg.clearOut}.`, 'bonus', p.id); }
     if (x.bonus === 'queue') { if (this.day >= this.cfg.days) { p.drew = this.draw(p, 1); this.say(`${p.name} draws 1: there is no night market today.`, 'bonus', p.id); } else { p.queue = true; this.say(`${p.name} has a priority pass tonight.`, 'bonus', p.id); } }
     if (q && x.bonus === 'stop') { q.closed = true; this.say(`${p.name} puts a closed sign on ${q.name}: no more serving today.`, 'bonus', p.id); }
     if (q && x.bonus === 'guess') { const right = q.hand[m.g] === m.n, k = right ? Math.min(this.cfg.guessMax, m.n) : 0; q.hand[m.g] -= k; p.hand[m.g] += k; this.say(`${p.name} guesses ${q.name} has ${m.n} ${ING[m.g].name.toLowerCase()}. ${right ? `Right! Takes ${k}.` : 'Wrong.'}`, 'bonus', p.id); }
