@@ -6,6 +6,6 @@ A trading and cooking game for 3 to 8 players. Everyone plays on a phone; a TV, 
 - Run it: `npm install`, then `npm start` (port 3000).
 - Every number is in `game/config.js`. Foods are in `game/foods.js`.
 - After changing a number: `npm test` checks the rules, `npm run sim` plays hundreds of games between computer players.
-- Render: `render.yaml` is ready. `/version` shows the live build. Tables are kept in memory, so a restart clears them.
+- Render: `render.yaml` is ready. `/version` shows the live build. Trading is all at once here, to see if it is faster; the printed game trades in turns (that version of the code is commit "WIP v0.5.0"). Tables are kept in memory, so a restart clears them.
 
 [Put this game online with Render](https://render.com/deploy?repo=https://github.com/antoniofranjesko-create/night-market)

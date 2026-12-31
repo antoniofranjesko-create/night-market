@@ -21,7 +21,7 @@ const BONUS = {
   scout: { name: 'First pick', text: 'Look at the top 3 ingredients. Keep 1.' },
   queue: { name: 'Priority pass', text: 'Tonight, if others pick your stall too, you get it and they do not. Two passes cancel out.' },
   stop: { name: 'Closed sign', text: 'Choose a player. They cannot serve any more food today.' },
-  clear: { name: 'Clear-out', text: 'You may change 1 recipe for a new one of the same size and draw 1 ingredient.' },
+  clear: { name: 'Clear-out', text: 'You may change 1 recipe and draw 1 ingredient.' },
   guess: { name: 'Good guess', text: 'Name a player, an ingredient and how many they have. If exact, take up to 2.' }
 };
 // Missions are proved by the foods lying in front of you. count(food) says which foods help.
@@ -46,9 +46,8 @@ const SHARED = [
 const t = (label, pts, count, tag) => ({ label, pts, count, tag }); // tag: an ingredient number or a word, for the big screen
 const uses = i => x => x.need[i] > 0, ofSize = z => x => x.size === z;
 const SPECIALS = [
-  { name: 'Recipe dealer', act: 'trader', short: 'Can add a recipe to a trade', text: 'On your turn you may add 1 recipe to your offer. If it is taken, draw a new one.', taste: t('foods with fish', 2, uses(6), 6) },
+  { name: 'Recipe dealer', act: 'trader', short: 'Can add a recipe to a trade', text: 'You may add 1 recipe to your offer. If it is taken, draw a new one.', taste: t('foods with fish', 2, uses(6), 6) },
   { name: 'Head chef', act: 'changer', short: 'Changes 1 recipe a day', text: 'Once a day, put back 1 recipe and draw another of the same size.', taste: t('large foods', 2, ofSize(4), 'large') },
-  { name: 'Haggler', act: 'haggler', short: '2 swaps a turn', text: 'You may make 2 swaps on your turn.', taste: t('foods with cheese', 2, uses(5), 5) },
   { name: 'Night owl', act: 'owl', short: 'Blocked at night: still takes 1', text: 'If your stall is blocked at night, still take 1 of its cards.', taste: t('foods with rice', 1, uses(1), 1) },
   { name: 'Improviser', act: 'sub', short: '1 stand-in ingredient a day', text: 'Once a day, 1 ingredient can stand in for any other.', taste: t('foods with egg', 1, uses(3), 3) },
   { name: 'Guard dog', act: 'safe', short: 'Safe from other players’ bonuses', text: 'Nobody can take from you, guess your cards or give you a closed sign.', taste: t('foods with meat', 1, uses(4), 4) },

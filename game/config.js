@@ -1,7 +1,7 @@
 'use strict';
 // Every number in the game lives here. Change one, then run: npm run sim
 module.exports = {
-  version: '0.5.0',
+  version: '0.6.0',
   seats: { min: 3, max: 8 },
   days: 6,                 // host can pick 5, 6 or 7
   startCards: 4,
@@ -24,5 +24,5 @@ module.exports = {
   clearOut: 1,             // Clear-out: change a recipe and draw this many
   tripleDraw: 2, guessMax: 2, peek: 3, maxOffer: 3,
   // seconds
-  time: { setup: 120, morning: 6, turn: 30, deal: 3, orders: 15, board: 10, night: 30, reveal: 11 }
+  time: { setup: 120, morning: 6, market: 180, orders: 15, board: 10, night: 30, reveal: 11 }
 };

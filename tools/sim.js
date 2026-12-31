@@ -5,7 +5,8 @@ function playOut(n, opts = {}, hook) {
   const g = new Game(Array.from({ length: n }, (_, i) => ({ id: 'p' + i, name: 'P' + i, bot: true })), opts); g.chooser = bots.choose; let guard = 0; const half = {};
   while (g.phase !== 'final' && guard++ < 30000) {
     let moved = false;
-    for (const p of g.players) { p.patience = false; const m = bots.next(g, p); if (!m || m.t === 'wait') continue; if (m.t === 'offer' && (opts.noTrade || (opts.loner && p.color === 0))) { g.act(p.id, { t: 'skip' }); moved = true; break; } if (opts.loner && p.color === 0 && m.t === 'answer') { g.act(p.id, { t: 'answer', pass: true }); moved = true; continue; } const e = g.act(p.id, m); if (e) throw new Error(`${g.phase} ${JSON.stringify(m)}: ${e}`); moved = true; if (hook) hook(g); }
+    for (const p of g.players) { const m = bots.next(g, p); if (!m || m.t === 'wait') continue; const e = g.act(p.id, m); if (e) throw new Error(`${g.phase} ${JSON.stringify(m)}: ${e}`); moved = true; if (hook) hook(g); }
+    if (!moved && g.phase === 'market' && g.players.some(p => p.post)) { for (const p of g.players) p.patience = true; continue; } // nobody wants these: try other offers
     if (!moved) { if (g.phase === 'board' && g.day === Math.floor(g.cfg.days / 2)) for (const p of g.players) half[p.id] = p.points; g.timeout(); if (hook) hook(g); }
   }
   if (g.phase !== 'final') throw new Error('did not finish'); g.half = half; return g;
