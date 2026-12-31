@@ -173,7 +173,7 @@ class Game {
   }
   canServe() { return this.phase === 'market' || this.phase === 'orders'; }
   target(p, m) { const q = this.by(m.target); return q && q !== p && !this.can(q, 'safe') ? q : null; }
-  anyTarget(p) { return this.players.some(q => q !== p && !this.can(q, 'safe')); }
+  anyTarget(p, bonus) { return this.players.some(q => q !== p && !this.can(q, 'safe') && !(bonus === 'stop' && q.closed)); }
   gain(p, n) { p.points += n; p.today += n; }
   checkMissions(p) {
     for (const x of p.missions) if (!x.done && progress(MISSIONS[x.id], this.foods(p)) >= MISSIONS[x.id].n) { x.done = true; this.gain(p, MISSIONS[x.id].pts); this.say(`${p.name} finishes a mission, ${MISSIONS[x.id].name}: +${MISSIONS[x.id].pts}.`, 'mission', p.id); }
@@ -184,14 +184,14 @@ class Game {
   do_serve(p, m) {
     if (!this.canServe()) return 'You can serve during the day.'; if (p.closed) return 'You have a closed sign. You can serve again tomorrow.'; if (p.scout) return 'First choose an ingredient to keep.';
     if (!p.recipes.includes(m.food)) return 'You do not have that recipe.'; const x = FOODS[m.food]; let u = Game.uses(p.hand, x.need), subbed = false; if (!u && ING[m.sub] && this.can(p, 'sub') && !p.used) { u = Game.swapOne(p.hand, x.need, m.sub); subbed = !!u; } if (!u) return 'You are missing an ingredient.';
-    let q = null; if (['take', 'guess', 'stop'].includes(x.bonus) && this.anyTarget(p)) { q = this.target(p, m); if (!q) return 'Choose a player.'; } if (q && x.bonus === 'guess' && !(ING[m.g] && Number.isInteger(m.n) && m.n >= 1)) return 'Choose an ingredient and a number.';
+    let q = null; if (['take', 'guess', 'stop'].includes(x.bonus) && this.anyTarget(p, x.bonus)) { q = this.target(p, m); if (!q) return 'Choose a player.'; if (x.bonus === 'stop' && q.closed) return `${q.name} is closed already.`; } if (q && x.bonus === 'guess' && !(ING[m.g] && Number.isInteger(m.n) && m.n >= 1)) return 'Choose an ingredient and a number.';
     if (subbed) p.used = true; this.spend(p, u); const ex = this.extra(p, x.id); this.gain(p, x.pts + ex); p.todayFoods++; p.served.push(x.id); this.say(`${p.name} serves ${x.name}${subbed ? `, using ${ING[m.sub].name.toLowerCase()} instead` : ''}: +${x.pts + ex}.`, 'serve', p.id);
     if (this.cfg.recipes === 'replace') { p.recipes.splice(p.recipes.indexOf(x.id), 1); if (!this.newRecipe(p, x.size)) p.recipes.push(x.id); } // no recipe cards left at all: keep this one
     if (x.bonus === 'draw') { p.drew = this.draw(p, 1); this.say(`${p.name} draws 1.`, 'bonus', p.id); }
     if (q && x.bonus === 'take') { const g = this.takeRandom(q); if (g >= 0) p.hand[g]++; this.say(g >= 0 ? `${p.name} takes 1 from ${q.name}.` : `${q.name} has nothing to take.`, 'bonus', p.id); }
     if (x.bonus === 'scout') this.look3(p);
     if (x.bonus === 'clear' && p.recipes.includes(m.drop)) { const z = FOODS[m.drop].size; p.recipes.splice(p.recipes.indexOf(m.drop), 1); if (this.newRecipe(p, z)) this.usedRecipes[z].push(m.drop); else p.recipes.push(m.drop); p.drew = this.draw(p, this.cfg.clearOut); this.say(`${p.name} changes a recipe and draws ${this.cfg.clearOut}.`, 'bonus', p.id); }
-    if (x.bonus === 'queue') { p.queue = true; this.say(`${p.name} has a priority pass tonight.`, 'bonus', p.id); }
+    if (x.bonus === 'queue') { if (this.day >= this.cfg.days) { p.drew = this.draw(p, 1); this.say(`${p.name} draws 1: there is no night market today.`, 'bonus', p.id); } else { p.queue = true; this.say(`${p.name} has a priority pass tonight.`, 'bonus', p.id); } }
     if (q && x.bonus === 'stop') { q.closed = true; this.say(`${p.name} puts a closed sign on ${q.name}: no more serving today.`, 'bonus', p.id); }
     if (q && x.bonus === 'guess') { const right = q.hand[m.g] === m.n, k = right ? Math.min(this.cfg.guessMax, m.n) : 0; q.hand[m.g] -= k; p.hand[m.g] += k; this.say(`${p.name} guesses ${q.name} has ${m.n} ${ING[m.g].name.toLowerCase()}. ${right ? `Right! Takes ${k}.` : 'Wrong.'}`, 'bonus', p.id); }
     this.checkMissions(p);

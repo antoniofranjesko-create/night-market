@@ -6,7 +6,7 @@ const app = express(), server = http.createServer(app), io = new Server(server);
 app.set('trust proxy', 1);
 const pub = path.join(__dirname, 'public'), page = f => (q, r) => r.sendFile(path.join(pub, f));
 app.get('/tv', page('tv.html'));
-app.get('/version', (q, r) => r.json({ version: CFG.version }));
+app.get('/version', (q, r) => r.json({ version: CFG.version, playing: [...rooms.values()].filter(m => m.game && m.game.phase !== 'final' && m.seats.some(s => !s.bot && s.socket)).length }));
 app.get('/qr/:code.svg', async (q, r) => { const c = String(q.params.code).toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4); r.type('svg').send(await QR.toString(`${q.protocol}://${q.get('host')}/?t=${c}`, { type: 'svg', margin: 1 })); });
 app.get('/notes/:code.txt', (q, r) => { const m = rooms.get(String(q.params.code).toUpperCase()); if (!m || !m.game || m.game.phase !== 'final') return r.status(404).type('text').send('No finished game at this table.'); r.attachment(`night-market-${m.code}.txt`).type('text').send(notes(m)); });
 app.use(express.static(pub));
