@@ -20,7 +20,7 @@ const BONUS = {
   take: { name: 'Sticky fingers', text: 'Take 1 random ingredient from a player.' },
   scout: { name: 'First pick', text: 'Look at the top 3 ingredients. Keep 1.' },
   queue: { name: 'Priority pass', text: 'If others pick your stall tonight, only you get it. Two passes cancel out. Last day: draw 1 instead.' },
-  stop: { name: 'Closed sign', text: 'Choose a player. From now on, they cannot serve any more food today.' },
+  stop: { name: 'Closed sign', text: 'Choose a player. From now on, they cannot serve any more food today.', turns: 'Choose a player. They miss their next turn to serve.' },
   clear: { name: 'Clear-out', text: 'You may change 1 recipe and draw 1 ingredient.' },
   guess: { name: 'Good guess', text: 'Name a player, an ingredient and how many they have. If exact, take up to 2.' }
 };

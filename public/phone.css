@@ -65,3 +65,4 @@ label{font-weight:700;display:grid;gap:6px}
 .box.q{padding:2px 12px}.qr{display:grid;grid-template-columns:minmax(0,1fr) auto 86px;gap:8px;align-items:center;min-height:54px;padding:4px 0;border-top:1px solid var(--line)}.qr:first-child{border-top:0}.qr small{display:block;color:var(--soft);font-size:14px;line-height:1.1}.qr>*:nth-child(3){justify-self:end}.qr .p{font:400 19px/1 Bungee,sans-serif}.qr .food{display:inline-flex;padding:0;border:0}.qr .ic{width:26px;height:26px}.qr button{min-height:44px;border:0;border-radius:11px;background:#1f7a41;color:#fff;padding:6px 8px;font-size:16px;white-space:nowrap}
 .qr .ic.no{opacity:.28;filter:grayscale(1)}
 .deal .sent{color:var(--soft);font-size:15px}.deal .sent .ic{width:20px;height:20px;margin-left:3px}
+.then{color:var(--soft)}.qr .p.set{color:var(--good)}.sum .tag{margin-left:8px}

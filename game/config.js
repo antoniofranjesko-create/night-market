@@ -1,7 +1,7 @@
 'use strict';
 // Every number in the game lives here. Change one, then run: npm run sim
 module.exports = {
-  version: '0.7.0',
+  version: '0.8.0',
   seats: { min: 3, max: 8 },
   days: 6,                 // host can pick 5, 6 or 7
   startCards: 4,
@@ -24,6 +24,10 @@ module.exports = {
   specialities: false,     // true: everyone gets one (version 0.3), saved for later
   clearOut: 1,             // Clear-out: change a recipe and draw this many
   tripleDraw: 2, guessMax: 2, peek: 3, maxOffer: 3,
-  // seconds
-  time: { setup: 120, morning: 6, market: 180, orders: 15, board: 10, night: 30, reveal: 11 }
+  // 'turns' is the printed game: everyone has a turn to trade, then everyone has a turn to serve. 'open': everyone trades and serves at once
+  trade: 'turns',
+  tradeRounds: 1,          // turns mode: how many times round the table to trade
+  serveAfter: true,        // turns mode: false means each player trades and serves in one turn
+  // seconds. turn, deal and serve are for turns mode, market and orders for open mode
+  time: { setup: 120, morning: 6, turn: 30, deal: 3, serve: 25, market: 180, orders: 15, board: 10, night: 30, reveal: 11 }
 };
