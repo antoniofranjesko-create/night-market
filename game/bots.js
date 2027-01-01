@@ -2,7 +2,7 @@
 // Computer players. They only use what a person could see: their own hand and recipes, offers and served foods.
 const { Game } = require('./engine');
 const { FOODS, SHARED, size, progress, MEAT, FISH, MYSTERY } = require('./foods');
-const SURE = { draw: 1, take: 1, scout: 1.4, queue: 1.1, stop: .6, guess: .5, clear: .6 }, RARE = [1, 1, 1, 1.4, 1.5, 1.9, 2.1, 2.3], memo = new WeakMap();
+const SURE = { draw: 1, take: 1, scout: 1.4, queue: 1.1, stop: .6, guess: .5 }, RARE = [1, 1, 1, 1.4, 1.5, 1.9, 2.1, 2.3], memo = new WeakMap();
 function worth(game, p, id, craving) { // points now, plus a share of any mission it helps
   const x = FOODS[id], mine = game.foods(p); let v = x.pts + (x.bonus ? SURE[x.bonus] : 0) + game.extra(p, id, craving);
   const step = (mi, list, pts) => { const a = progress(mi, list); return a >= mi.n ? 0 : (progress(mi, list.concat(x)) - a) / mi.n * pts * (.5 + a / mi.n); };
@@ -42,10 +42,11 @@ function serveMove(game, p) {
   if (!p.used && game.can(p, 'sub') && !p.closed && r.food === null) { let b = null; for (const id of p.recipes) for (let g = 0; g < 8; g++) if (p.hand[g]) { const u = Game.swapOne(p.hand, FOODS[id].need, g); if (!u) continue; const v = worth(game, p, id, game.craving) + value(game, p, p.hand.map((c, k) => c - u[k])).v - r.v; if (v > .5 && (!b || v > b.v)) b = { v, id, g }; } if (b) return targeted(game, p, { t: 'serve', food: b.id, sub: b.g }); }
   if (r.food !== null && !p.closed) return targeted(game, p, { t: 'serve', food: r.food });
   if (!p.used && game.can(p, 'thrift') && size(p.hand) >= 2) { let b = null; for (const x of bundles(p.hand, 2)) if (size(x) === 2) { const c = r.v - value(game, p, p.hand.map((n, g) => n - x[g])).v; if (!b || c < b.c) b = { c, x }; } if (b && b.c < 1.6) return { t: 'recycle', give: b.x }; }
-  const g = p.hand.findIndex((x, i) => x >= 3 && r.v - value(game, p, p.hand.map((c, j) => j === i ? c - 3 : c)).v < 1.5); if (g >= 0) return { t: 'triple', g }; return null;
+  return triple(game, p, 1.5);
 }
+function triple(game, p, max) { const v = value(game, p, p.hand).v, g = p.hand.findIndex((x, i) => x >= 3 && v - value(game, p, p.hand.map((c, j) => j === i ? c - 3 : c)).v < max); return g >= 0 ? { t: 'triple', g } : null; }
 function targeted(game, p, m) { const b = FOODS[m.food].bonus; { if (b === 'take') m.target = rival(game, p, q => size(q.hand)).id; if (b === 'stop') { const ok = game.closable(p), a = rival(game, p, x => size(x.hand) > 2 && ok.includes(x.id)); m.target = (ok.includes(a.id) ? a : rival(game, p, x => ok.includes(x.id))).id; } if (b === 'guess') { const q = rival(game, p, x => size(x.hand) > 2); m.target = q.id; m.g = [0, 1, 2][game.int(3)]; m.n = 1; }
-    if (b === 'clear' && p.recipes.length > 1) { const f = p.recipes.filter(id => id !== m.food).map(id => ({ id, c: FOODS[id].need.reduce((a, n, g) => a + Math.max(0, n - p.hand[g]) * RARE[g], 0) })).sort((x, y) => y.c - x.c)[0]; if (f && f.c >= 1.5) m.drop = f.id; } return m; } }
+    return m; } }
 function offer(game, p) { // a rare ingredient is worth 2 common ones, so offers are often 1 for 2 or 2 for 1
   const base = value(game, p, p.hand).v, cost = bundles(p.hand, 2).map(b => ({ b, c: base - value(game, p, p.hand.map((x, i) => x - b[i])).v - .15 * size(b) })).sort((a, b) => a.c - b.c); let best = null;
   for (const { b } of cost.slice(0, 7)) for (const y of WANTS) { if (y.some((n, g) => n && b[g])) continue; const r = price(y) / price(b); if (r < .75 || r > 1.35) continue; const d = value(game, p, plus(p.hand, y, b)).v - base, s = d * chance(y) + .3 * game.rnd(); if (d > .3 && (!best || s > best.s)) best = { s, b, y }; }
@@ -60,6 +61,7 @@ function reply(game, p, o) { // the best thing to give for this offer, or null
 function tradeTurn(game, p) { // the printed game: one player offers, the others answer
   const t = game.turn, trade = !game.cfg.noTrade && !(game.cfg.loner && p.color === 0); if (t.deal) return null;
   if (t.who !== p.id) { const q = game.by(t.who), o = q.post; if (!o || q.answers[p.id] || q.passed.includes(p.id)) return null; const b = trade && reply(game, p, o); return b ? { t: 'answer', to: q.id, n: o.n, give: b } : { t: 'pass', to: q.id, n: o.n }; }
+  if (!p.post) { const x = triple(game, p, 1); if (x) return x; }
   if (!trade) return { t: 'ready' };
   if (!p.post) { const o = p.tries++ < 2 && offer(game, p); return o || { t: 'ready' }; }
   if (!p.patience && game.players.some(q => q !== p && !p.answers[q.id] && !p.passed.includes(q.id))) return { t: 'wait' };
@@ -87,7 +89,7 @@ function next(game, p) { // the next thing this player would do now, or null
       if (p.post && p.patience) { p.patience = false; return { t: 'withdraw' }; }
       if (!p.post && p.tries < 4 && size(p.hand)) { p.tries++; const o = offer(game, p); if (o) return o; }
     }
-    return serve || (p.post ? { t: 'wait' } : null);
+    return serve || (game.cookTurns && triple(game, p, 1)) || (p.post ? { t: 'wait' } : null);
   }
   if (game.phase === 'orders') return serveMove(game, p);
   if (game.phase === 'night' && p.pick === null) {

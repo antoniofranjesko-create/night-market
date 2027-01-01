@@ -31,4 +31,30 @@ const mins = s => s < 60 ? s : `${Math.floor(s / 60)}:${String(s % 60).padStart(
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 let endAt = 0, frozen = false;
 setInterval(() => { const s = Math.max(0, Math.ceil((endAt - Date.now()) / 1000)); document.querySelectorAll('[data-clock]').forEach(e => { if (!frozen) e.textContent = mins(s); e.classList.toggle('late', s <= 5 && !frozen); }); }, 200);
-const isNight = g => g && ['night', 'reveal'].includes(g.phase);
+const isNight = g => g && ['night', 'reveal', 'missions'].includes(g.phase);
+
+// The end of the game: mission points come in one player at a time, from last place up, and the table moves as they land.
+// The rows stay on the page between states, so that they can slide. 'you' is the player on this phone, or nothing on the TV.
+const ORD = n => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+function finale(el, g, you, foot = '') {
+  const s = g.show, P = id => g.players.find(p => p.id === id), cur = s.id && P(s.id), list = g.players.slice().sort((a, b) => b.points - a.points || b.served.length - a.served.length), lead = list[0], last = s.i === s.of - 1, me = cur && cur.id === you;
+  if (el._h !== 'finale') {
+    el._h = 'finale'; el.innerHTML = `<div class="fin2"><div class="fx" aria-live="polite"></div><div class="fr" style="--n:${g.players.length}"></div><div class="ff"></div></div>`;
+    el.querySelector('.fr').innerHTML = g.players.map(p => `<div class="row" data-id="${p.id}"><b class="no"></b><span class="nm"><span class="dot" style="--c:${PAINT[p.color]}"></span>${esc(p.name)}${p.id === you ? ' (you)' : ''}</span><span class="add"></span><span class="p">${p.points}</span></div>`).join('');
+  }
+  const who = cur ? (me ? 'You' : esc(cur.name)) : '', verb = (a, b) => me ? a : b; let fx;
+  if (!cur) fx = `<h2>Mission points</h2><p class="lead">The market is closed, but nobody has scored their missions yet. From last place to first, each player turns theirs over.</p><p class="need">${esc(lead.name)} leads with <b>${lead.points}</b>.</p>`;
+  else if (s.stage === 'call') fx = `<p class="at">${last ? 'Last to go' : `Player ${s.i + 1} of ${s.of}`}</p><h2>${who}</h2><p class="lead">${verb('You have', 'Has')} ${plural(cur.points, 'point')}.</p><p class="need">${s.need ? `${verb('You need', 'Needs')} <b>${s.need}</b> more to ${last ? 'win' : 'take the lead'}.` : last ? `Already out of reach. How big will it be?` : `${verb('You are', 'Is')} in the lead.`}</p><div class="cards">${'<div class="mc down"><i>?</i></div>'.repeat(3)}</div>`;
+  else {
+    const land = s.stage === 'jump', place = list.findIndex(p => p.id === s.id) + 1;
+    fx = `<p class="at">${last ? 'Last to go' : `Player ${s.i + 1} of ${s.of}`}</p><h2>${who}</h2>${land ? `<p class="won">${s.pts ? `+${s.pts} points` : 'No points'}</p><p class="need">${place === 1 ? last ? `${verb('You win', 'Wins')} the night market!` : `${verb('You take', 'Takes')} the lead!` : last ? `<b>${esc(lead.name)}</b> wins the night market!` : `Now ${ORD(place)}.`}</p>` : `<p class="lead">${verb('Your', 'The')} missions…</p>`}<div class="cards ${land ? '' : 'turn'}">${s.missions.map(x => { const q = MISSIONS[x.id]; return `<div class="mc ${x.done ? 'ok' : 'no'}"><b>${q.name}</b><span>${q.text}</span><i>${x.done ? '+' + q.pts : `${x.count} of ${q.n}`}</i></div>`; }).join('')}</div>`;
+  }
+  put(el.querySelector('.fx'), fx); put(el.querySelector('.ff'), foot);
+  const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  list.forEach((p, i) => {
+    const r = [...el.querySelectorAll('.row')].find(x => x.dataset.id === p.id), pt = r.querySelector('.p'), from = +pt.textContent, seen = s.seen.includes(p.id) && !(p.id === s.id && s.stage === 'cards');
+    r.style.setProperty('--i', i); r.classList.toggle('cur', p.id === s.id); r.classList.toggle('seen', seen); r.querySelector('.no').textContent = i + 1; r.querySelector('.add').textContent = seen && p.id === s.id && s.pts ? '+' + s.pts : '';
+    if (from === p.points || r._to === p.points) return; r._to = p.points; if (calm) { pt.textContent = p.points; return; }
+    const t0 = performance.now(), run = t => { const k = Math.min(1, Math.max(0, (t - t0) / 900)); pt.textContent = Math.round(from + (r._to - from) * k); if (k < 1 && r.isConnected) requestAnimationFrame(run); }; requestAnimationFrame(run);
+  });
+}

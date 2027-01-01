@@ -66,3 +66,7 @@ label{font-weight:700;display:grid;gap:6px}
 .qr .ic.no{opacity:.28;filter:grayscale(1)}
 .deal .sent{color:var(--soft);font-size:15px}.deal .sent .ic{width:20px;height:20px;margin-left:3px}
 .then{color:var(--soft)}.qr .p.set{color:var(--good)}.sum .tag{margin-left:8px}
+
+.fin2{display:grid;gap:14px;--rh:46px;--rg:5px}.fx{display:grid;gap:7px;align-content:start;min-height:316px}.fx h2{font-size:27px;overflow-wrap:anywhere}.fx .need{font-size:19px;font-weight:700}.fx .won{font-size:30px}.cards{gap:7px;margin-top:4px}.mc{min-height:60px;padding:8px 14px;font-size:15px}
+.fin2 .fr{--rh:min(46px,calc(300px/var(--n)))}
+.three{width:100%;min-height:48px;border:2px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);display:flex;align-items:center;gap:6px;padding:6px 14px}.three b{margin-left:auto}

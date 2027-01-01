@@ -6,22 +6,23 @@ const ING = [
 const MEAT = 4, FISH = 6, MYSTERY = 7;
 const size = a => a.reduce((x, y) => x + y, 0);
 const f = (name, need, pts, bonus = null) => ({ name, need: need.concat(Array(8 - need.length).fill(0)), pts, bonus });
-// flour rice veg egg meat cheese fish. The bonus is printed on the card: 17 of the 33 have one, and are worth 1 less.
+// flour rice veg egg meat cheese fish. The bonus is printed on the card: 17 of the 33 have one.
+// Points: 1 for each flour, rice or veg, 2 for each egg or meat, 3 for each cheese or fish, +1 for a large food, -1 for a bonus.
+// Closed sign costs nothing, because it gives you nothing (Kebab, Fish tacos). Spring rolls get 1 more and Mixed grill 1 less: tests showed they were off.
 const FOODS = [
-  f('Flatbread', [2], 1, 'draw'), f('Veg skewers', [0, 0, 2], 1, 'scout'), f('Pancakes', [1, 0, 0, 1], 2), f('Dumplings', [1, 0, 0, 0, 1], 1, 'take'),
-  f('Egg rice', [0, 1, 0, 1], 2), f('Veg maki', [0, 1, 1], 1, 'queue'), f('Grilled fish', [0, 0, 1, 0, 0, 0, 1], 2, 'guess'), f('Cheese sticks', [1, 0, 0, 0, 0, 1], 3), f('Meat skewers', [0, 0, 0, 0, 2], 3),
-  f('Sushi', [0, 2, 0, 0, 0, 0, 1], 5), f('Fish cakes', [1, 0, 0, 1, 0, 0, 1], 4, 'queue'), f('Fish curry', [0, 1, 1, 0, 0, 0, 1], 5), f('Meatballs', [0, 0, 0, 1, 2], 5), f('Calzone', [1, 0, 0, 0, 1, 1], 5),
-  f('Cheese toastie', [2, 0, 0, 0, 0, 1], 3, 'draw'), f('Spring rolls', [1, 0, 2], 3, 'take'), f('Omelette', [0, 0, 1, 2], 3, 'scout'), f('Kebab', [1, 0, 1, 0, 1], 3, 'stop'), f('Rice bowl', [0, 1, 1, 0, 1], 4), f('Greek salad', [0, 0, 2, 0, 0, 1], 3, 'guess'), f('Fried rice', [0, 2, 0, 1], 3, 'clear'),
-  f('Paella', [0, 2, 0, 0, 1, 0, 1], 8), f('Mixed grill', [0, 0, 1, 0, 2, 0, 1], 8), f('Burger', [2, 0, 0, 0, 1, 1], 7), f('Arancini', [0, 2, 0, 1, 0, 1], 7), f('Ramen', [2, 0, 0, 1, 1], 6, 'queue'), f('Fish tacos', [2, 0, 1, 0, 0, 0, 1], 6, 'stop'),
-  f('Katsu', [1, 1, 0, 1, 1], 7), f('Quiche', [1, 0, 0, 2, 0, 1], 7), f('Bibimbap', [0, 1, 1, 1, 1], 6, 'scout'), f('Lasagne', [1, 0, 1, 0, 1, 1], 7), f('Pizza', [2, 0, 1, 0, 0, 1], 5, 'take'), f('Meat curry', [0, 2, 1, 0, 1], 5, 'clear')
+  f('Flatbread', [2], 1, 'draw'), f('Veg skewers', [0, 0, 2], 1, 'scout'), f('Pancakes', [1, 0, 0, 1], 3), f('Dumplings', [1, 0, 0, 0, 1], 2, 'take'),
+  f('Egg rice', [0, 1, 0, 1], 3), f('Veg maki', [0, 1, 1], 1, 'queue'), f('Grilled fish', [0, 0, 1, 0, 0, 0, 1], 3, 'guess'), f('Cheese sticks', [1, 0, 0, 0, 0, 1], 4), f('Meat skewers', [0, 0, 0, 0, 2], 4),
+  f('Sushi', [0, 2, 0, 0, 0, 0, 1], 5), f('Fish cakes', [1, 0, 0, 1, 0, 0, 1], 5, 'queue'), f('Fish curry', [0, 1, 1, 0, 0, 0, 1], 5), f('Meatballs', [0, 0, 0, 1, 2], 6), f('Calzone', [1, 0, 0, 0, 1, 1], 6),
+  f('Cheese toastie', [2, 0, 0, 0, 0, 1], 4, 'draw'), f('Spring rolls', [1, 0, 2], 3, 'take'), f('Omelette', [0, 0, 1, 2], 4, 'scout'), f('Kebab', [1, 0, 1, 0, 1], 4, 'stop'), f('Rice bowl', [0, 1, 1, 0, 1], 4), f('Greek salad', [0, 0, 2, 0, 0, 1], 4, 'guess'), f('Fried rice', [0, 2, 0, 1], 3, 'draw'),
+  f('Paella', [0, 2, 0, 0, 1, 0, 1], 8), f('Mixed grill', [0, 0, 1, 0, 2, 0, 1], 8), f('Burger', [2, 0, 0, 0, 1, 1], 8), f('Arancini', [0, 2, 0, 1, 0, 1], 8), f('Ramen', [2, 0, 0, 1, 1], 6, 'queue'), f('Fish tacos', [2, 0, 1, 0, 0, 0, 1], 7, 'stop'),
+  f('Katsu', [1, 1, 0, 1, 1], 7), f('Quiche', [1, 0, 0, 2, 0, 1], 9), f('Bibimbap', [0, 1, 1, 1, 1], 6, 'scout'), f('Lasagne', [1, 0, 1, 0, 1, 1], 8), f('Pizza', [2, 0, 1, 0, 0, 1], 6, 'take'), f('Meat curry', [0, 2, 1, 0, 1], 5, 'draw')
 ].map((x, id) => ({ id, ...x, size: size(x.need) }));
 const BONUS = {
   draw: { name: 'Delivery', text: 'Draw 1 ingredient.' },
-  take: { name: 'Sticky fingers', text: 'Take 1 random ingredient from a player.' },
+  take: { name: 'Sticky fingers', text: 'Choose a player. Take 1 ingredient from their hand without looking.' },
   scout: { name: 'First pick', text: 'Look at the top 3 ingredients. Keep 1.' },
   queue: { name: 'Priority pass', text: 'If others pick your stall tonight, only you get it. Two passes cancel out. Last day: draw 1 instead.' },
   stop: { name: 'Closed sign', text: 'Choose a player. From now on, they cannot serve any more food today.', turns: 'Choose a player. They miss their next turn to serve.' },
-  clear: { name: 'Clear-out', text: 'You may change 1 recipe and draw 1 ingredient.' },
   guess: { name: 'Good guess', text: 'Name a player, an ingredient and how many they have. If exact, take up to 2.' }
 };
 // Missions are proved by the foods lying in front of you. count(food) says which foods help.

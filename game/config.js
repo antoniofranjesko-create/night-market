@@ -1,7 +1,7 @@
 'use strict';
 // Every number in the game lives here. Change one, then run: npm run sim
 module.exports = {
-  version: '0.9.2',
+  version: '0.10.0',
   seats: { min: 3, max: 8 },
   days: 6,                 // host can pick 5, 6 or 7
   startCards: 6,
@@ -10,7 +10,7 @@ module.exports = {
   extraStalls: 2,          // night market stalls = players + this
   stallSizes: [2],         // how many cards each stall holds, dealt round in this order
   // the ingredient deck: flour rice veg egg meat cheese fish mystery (120 cards, used ones are reshuffled)
-  deck: [23, 20, 23, 14, 14, 11, 11, 4],
+  deck: [24, 19, 24, 14, 16, 10, 9, 4],
   copies: { 2: 8, 3: 5, 4: 3 },                 // copies of each recipe card, by number of ingredients: 72 + 60 + 36 = 168
   oneDeck: true,           // all recipes in one shuffled deck. false: a deck for each size, and a served recipe is replaced by the same size
   look: { 0: 4 }, keep: { 0: 2 }, // recipes at the start: look at 4, keep 2. With a deck for each size, use { 2: 2, 3: 2, 4: 0 } and { 2: 1, 3: 1, 4: 0 }
@@ -22,7 +22,6 @@ module.exports = {
   craving: [1, 1, 1, 1, 1, 2, 2],               // extra points for the popular ingredient
   shared: false,           // true: shared missions with a partner (version 0.2)
   specialities: false,     // true: everyone gets one (version 0.3), saved for later
-  clearOut: 1,             // Clear-out: change a recipe and draw this many
   tripleDraw: 2, guessMax: 2, peek: 3, maxOffer: 3,
   // the way to play each day:
   // 'rounds'   everyone has a turn to trade, then everyone has a turn to cook
@@ -32,5 +31,5 @@ module.exports = {
   way: 'rounds',
   tradeRounds: 1,          // 'rounds': how many times round the table to trade
   // seconds. turn: one trade. market: trading together. serve: one turn to cook. orders: only for 'open'
-  time: { setup: 120, morning: 6, turn: 30, deal: 3, serve: 25, market: 180, orders: 15, board: 10, night: 30, reveal: 11 }
+  time: { setup: 120, morning: 6, turn: 30, deal: 3, serve: 25, market: 180, orders: 15, board: 10, night: 30, reveal: 11, show: { intro: 6, call: 3.5, last: 6, cards: 4.5, jump: 3.5 } } // show: the mission points at the end, for each player
 };
