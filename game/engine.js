@@ -129,9 +129,10 @@ class Game {
     for (const p of this.players) p.before = p.points; this.show = { order: this.players.slice().sort((a, b) => a.points - b.points || a.served.length - b.served.length).map(p => p.id), i: -1, stage: 'intro' }; this.setPhase('missions', this.cfg.time.show.intro);
   }
   nextShow() {
-    const s = this.show, T = this.cfg.time.show;
-    if (s.stage === 'call') s.stage = 'cards'; else if (s.stage === 'cards') { const p = this.by(s.order[s.i]), n = this.missionPoints(p); s.stage = 'jump'; p.points += n; this.say(`${p.name} gets ${n} for missions.`, 'mission', p.id); } else { if (++s.i >= s.order.length) return this.result(); s.stage = 'call'; }
-    this.setPhase('missions', s.stage === 'call' && s.i === s.order.length - 1 ? T.last : T[s.stage]);
+    const s = this.show, T = this.cfg.time.show, n = s.order.length, lag = .1; // the server looks at the clock 5 times a second, so each step runs a little over
+    if (s.stage === 'call' && s.i === n - 1) s.stage = 'cards'; else if (s.stage === 'call' || s.stage === 'cards') { const p = this.by(s.order[s.i]), got = this.missionPoints(p); s.stage = 'jump'; p.points += got; this.say(`${p.name} gets ${got} for missions.`, 'mission', p.id); } else { if (++s.i >= n) return this.result(); s.stage = 'call'; }
+    const k = ['call', 'cards', 'jump'].indexOf(s.stage), each = Math.min(T.most, (T.total - T.intro - T.last[0] - T.last[1] - T.last[2]) / (n - 1));
+    this.setPhase('missions', (s.i === n - 1 ? T.last[k] : each * (k ? .6 : .4)) - lag);
   }
   skipShow() { while (this.phase === 'missions') this.nextShow(); }
   missionPoints(p) { return p.missions.reduce((a, x) => a + (x.done ? this.missions[x.id].pts : 0), 0); }

@@ -1,7 +1,7 @@
 'use strict';
 // Every number in the game lives here. Change one, then run: npm run sim
 module.exports = {
-  version: '0.10.0',
+  version: '0.10.1',
   seats: { min: 3, max: 8 },
   days: 6,                 // host can pick 5, 6 or 7
   startCards: 6,
@@ -31,5 +31,5 @@ module.exports = {
   way: 'rounds',
   tradeRounds: 1,          // 'rounds': how many times round the table to trade
   // seconds. turn: one trade. market: trading together. serve: one turn to cook. orders: only for 'open'
-  time: { setup: 120, morning: 6, turn: 30, deal: 3, serve: 25, market: 180, orders: 15, board: 10, night: 30, reveal: 11, show: { intro: 6, call: 3.5, last: 6, cards: 4.5, jump: 3.5 } } // show: the mission points at the end, for each player
+  time: { setup: 120, morning: 6, turn: 30, deal: 3, serve: 25, market: 180, orders: 15, board: 10, night: 30, reveal: 11, show: { total: 20, intro: 2, last: [2.2, 1.8, 2.5], most: 3.5 } } // show: the mission points at the end. total: never longer than this, with any number of players. last: the leader goes last and slowest. most: for any other player
 };
