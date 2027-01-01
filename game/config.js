@@ -1,11 +1,11 @@
 'use strict';
 // Every number in the game lives here. Change one, then run: npm run sim
 module.exports = {
-  version: '0.9.0',
+  version: '0.9.1',
   seats: { min: 3, max: 8 },
   days: 6,                 // host can pick 5, 6 or 7
   startCards: 6,
-  morningCards: 3,
+  morningCards: 2,
   lastPlaceExtra: 2,       // extra cards each morning for whoever is last
   extraStalls: 2,          // night market stalls = players + this
   stallSizes: [2],         // how many cards each stall holds, dealt round in this order

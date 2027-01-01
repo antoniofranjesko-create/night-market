@@ -52,7 +52,7 @@ const SPECIALS = [
   { name: 'Improviser', act: 'sub', short: '1 stand-in ingredient a day', text: 'Once a day, 1 ingredient can stand in for any other.', taste: t('foods with egg', 1, uses(3), 3) },
   { name: 'Guard dog', act: 'safe', short: 'Safe from other players’ bonuses', text: 'Nobody can take from you, guess your cards or give you a closed sign.', taste: t('foods with meat', 1, uses(4), 4) },
   { name: 'Recycler', act: 'thrift', short: 'Throws 2, draws 2 once a day', text: 'Once a day, throw away any 2 ingredients and draw 2.', taste: t('foods with flour', 1, uses(0), 0) },
-  { name: 'Early bird', act: 'shop', short: 'Picks 1 morning card from 3', text: 'Each morning, choose your third card from the top 3.', taste: t('small foods', 1, ofSize(2), 'small') },
+  { name: 'Early bird', act: 'shop', short: 'Picks 1 morning card from 3', text: 'Each morning, choose one of your cards from the top 3.', taste: t('small foods', 1, ofSize(2), 'small') },
   { name: 'Networker', act: 'net', short: '1 point a swap, 2 a day at most', text: 'Get 1 point for each swap you are part of, 2 a day at most.', taste: null },
   { name: 'Regular', act: 'regular', short: '1 point for each stall won', text: 'Get 1 point each night you get your stall.', taste: t('foods with veg', 1, uses(2), 2) }
 ].map((x, id) => ({ id, taste: null, ...x }));
