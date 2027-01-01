@@ -47,7 +47,7 @@ label{font-weight:700;display:grid;gap:6px}
 .link{background:none;border:0;padding:12px 0;text-decoration:underline;text-underline-offset:4px;text-align:left}
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}.seg button{min-height:46px;border:2px solid var(--line);border-radius:10px;background:var(--ground)}.seg button.on{border-color:var(--blue);background:var(--pick)}
 .steps{margin:0;padding-left:1.2em;display:grid;gap:8px}
-.opts.one{grid-template-columns:minmax(0,1fr)}.opts .card{padding:2px 14px}.opts .card .food{border:0;font-weight:500}.opts .card .info{display:block}.opts button:disabled{opacity:.45}
+.opts.one{grid-template-columns:minmax(0,1fr)}.opts .card{padding:2px 14px}.opts .card .food{border:0;font-weight:500}.opts .card .info{display:block}.opts button:disabled{opacity:.45}.opts button.on:disabled{opacity:1}
 .meter{display:inline-block;width:110px;height:10px;border-radius:9px;background:var(--line);overflow:hidden;vertical-align:0;margin-right:4px}.meter i{display:block;height:100%;background:var(--good)}
 .stall{position:relative;align-content:space-between}.stall .no{font:400 17px/1 Bungee,sans-serif}.stall .ics{display:flex;flex-wrap:wrap;justify-content:center;gap:0 2px;min-height:60px;align-content:center}.stall .ics .ic{width:29px;height:29px}
 .mini{border:2px solid var(--line);border-radius:10px;background:var(--ground);min-height:44px;padding:6px 14px;font-size:16px;margin-top:6px}.food button.mini{background:var(--ground);color:var(--ink);border:2px solid var(--line)}.night .food button.mini{background:var(--ground);color:var(--ink)}

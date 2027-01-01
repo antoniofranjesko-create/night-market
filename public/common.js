@@ -25,7 +25,7 @@ const say = a => a.map((n, g) => n ? `${n} ${ING[g].name.toLowerCase()}` : '').f
 const awning = (c, cls = '') => `<span class="awn ${cls}" style="--c:${PAINT[c]}"></span>`;
 const $ = s => document.querySelector(s);
 const put = (el, html) => { if (el._h === html) return; el._h = html; const a = el.querySelector('.in'), y = a ? a.scrollTop : 0; el.innerHTML = html; const b = y && el.querySelector('.in'); if (b) b.scrollTop = y; };
-const inTurns = S => !!(S && S.game && S.game.cfg.trade === 'turns');
+const inTurns = S => !!(S && S.game && S.game.cfg.tradeTurns), serveTurns = S => !!(S && S.game && S.game.cfg.cookTurns); // who acts: one player at a time, or everyone
 const mins = s => s < 60 ? s : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 let endAt = 0, frozen = false;

@@ -14,21 +14,21 @@ app.use(express.static(pub));
 const rooms = new Map(), NAMES = ['Mina', 'Otto', 'Suki', 'Paco', 'Lena', 'Yanni', 'Bo', 'Rosa'];
 const clean = s => String(s || '').replace(/[<>&"'`]/g, '').replace(/\s+/g, ' ').trim().slice(0, 12);
 const code = () => { for (;;) { let c = ''; for (let i = 0; i < 4; i++) c += 'BCDFGHJKLMNPQRSTVWXZ'[crypto.randomInt(20)]; if (!rooms.has(c)) return c; } };
-function makeRoom() { const m = { code: code(), seats: [], tvs: new Set(), host: null, days: CFG.days, trade: CFG.trade, recipes: CFG.keep[0], turn: CFG.time.turn, market: CFG.time.market / 60, game: null, paused: false, deadline: 0, left: 0, due: {}, quiet: Date.now() }; rooms.set(m.code, m); return m; }
+function makeRoom() { const m = { code: code(), seats: [], tvs: new Set(), host: null, days: CFG.days, way: CFG.way, recipes: CFG.keep[0], morning: CFG.morningCards, start: CFG.startCards, turn: CFG.time.turn, market: CFG.time.market / 60, game: null, paused: false, deadline: 0, left: 0, due: {}, quiet: Date.now() }; rooms.set(m.code, m); return m; }
 const seatOf = (m, token) => m.seats.find(s => s.token && s.token === token);
 function view(m, id) {
-  const base = { code: m.code, host: m.host, paused: m.paused, options: { days: m.days, trade: m.trade, recipes: m.recipes, turn: m.turn, market: m.market }, seats: m.seats.map((s, i) => ({ id: s.id, name: s.name, bot: s.bot, online: s.online, color: i })), limits: CFG.seats, you: id || null };
+  const base = { code: m.code, host: m.host, paused: m.paused, options: { days: m.days, way: m.way, recipes: m.recipes, morning: m.morning, start: m.start, turn: m.turn, market: m.market }, seats: m.seats.map((s, i) => ({ id: s.id, name: s.name, bot: s.bot, online: s.online, color: i })), limits: CFG.seats, you: id || null };
   if (m.game) { base.game = m.game.view(id); base.left = m.paused ? m.left : m.game.phase === 'final' ? 0 : Math.max(0, m.deadline - Date.now()); }
   return base;
 }
 function send(m) { for (const s of m.seats) if (s.socket) s.socket.emit('state', view(m, s.id)); const v = view(m, null); for (const t of m.tvs) t.emit('state', v); m.sent = Date.now(); }
 function clock(m) { // start the countdown for whatever has just begun
   const g = m.game; if (!g || g.since !== null) return; g.since = Date.now(); m.deadline = g.since + g.secs * 1000;
-  for (const p of g.players) { p.patience = false; m.due[p.id] = Date.now() + (g.phase === 'orders' ? 300 : g.phase === 'market' && !g.turns ? 2500 : 1200) + Math.random() * (g.phase === 'market' && !g.turns ? 6000 : 1800); }
+  for (const p of g.players) { p.patience = false; m.due[p.id] = Date.now() + (g.phase === 'orders' ? 300 : g.phase === 'market' && !g.tradeTurns ? 2500 : 1200) + Math.random() * (g.phase === 'market' && !g.tradeTurns ? 6000 : 1800); }
 }
 const gone = m => { m.seats = m.seats.filter(s => s.bot || s.socket); if (!m.seats.some(s => s.id === m.host)) { const h = m.seats.find(s => !s.bot); m.host = h ? h.id : null; } }; // people who left do not play the next game
 function begin(m) {
-  m.game = new Game(m.seats.map(s => ({ id: s.id, name: s.name, bot: s.bot })), { days: m.days, trade: m.trade, look: { 0: m.recipes + 2 }, keep: { 0: m.recipes }, time: { market: m.market * 60, turn: m.turn } }); m.game.live = true;
+  m.game = new Game(m.seats.map(s => ({ id: s.id, name: s.name, bot: s.bot })), { days: m.days, way: m.way, morningCards: m.morning, startCards: m.start, look: { 0: m.recipes + 2 }, keep: { 0: m.recipes }, time: { market: m.market * 60, turn: m.turn } }); m.game.live = true;
   m.game.chooser = bots.choose; for (const s of m.seats) m.game.by(s.id).online = s.bot || s.online; m.paused = false; m.due = {}; clock(m); send(m);
 }
 function step(m) {
@@ -38,8 +38,8 @@ function step(m) {
   const people = g.players.filter(p => !p.bot && p.online), hurry = people.every(p => p.ready); // nobody left to trade with: computer players finish quickly
   for (const p of g.players) {
     if (!p.bot && (p.online || now - (p.lostAt || 0) < 8000)) continue; if (now < (m.due[p.id] || 0)) continue;
-    const open = !g.turns && ['market', 'orders'].includes(g.phase), trading = open && g.phase === 'market'; m.due[p.id] = now + (g.phase === 'orders' || (trading && hurry) ? 400 + Math.random() * 700 : trading ? 3000 + Math.random() * 4000 : 900 + Math.random() * 1700);
-    if (p.post && now - p.post.at > (g.turns ? 15000 : hurry ? 1500 : 25000)) p.patience = true; // in turns: do not wait for ever for a person to answer
+    const open = !g.tradeTurns && ['market', 'orders'].includes(g.phase), trading = open && g.phase === 'market'; m.due[p.id] = now + (g.phase === 'orders' || (trading && hurry) ? 400 + Math.random() * 700 : trading ? 3000 + Math.random() * 4000 : 900 + Math.random() * 1700);
+    if (p.post && now - p.post.at > (g.tradeTurns ? 15000 : hurry ? 1500 : 25000)) p.patience = true; // in turns: do not wait for ever for a person to answer
     let a = null; try { a = bots.next(g, p); } catch (e) { console.error('bot', e); }
     if (!a && open && !p.ready) a = { t: 'ready' }; if (!a || a.t === 'wait') continue;
     if (!g.act(p.id, a)) dirty = true; if (g.since === null) { clock(m); break; }
@@ -47,9 +47,10 @@ function step(m) {
   if (dirty) send(m);
 }
 setInterval(() => { for (const m of rooms.values()) { try { step(m); } catch (e) { console.error(m.code, e); } if (!m.seats.some(s => s.socket) && !m.tvs.size) { if (Date.now() - m.quiet > 30 * 60e3) rooms.delete(m.code); } else m.quiet = Date.now(); } }, 200).unref();
+const WAYS = { rounds: 'everyone trades in turn, then everyone serves in turn', together: 'everyone trades at the same time, then everyone serves in turn', own: 'trade, then serve, on your own turn', open: 'everyone trades and serves at the same time' };
 function notes(m) {
   const g = m.game, n = i => g.by(i).name, food = i => FOODS[i].name;
-  return [`Night Market v${CFG.version}, table ${m.code}, ${g.players.length} players, ${g.cfg.days} days, ${g.turns ? 'trading in turns' : 'trading all at once'}, ${g.cfg.keep[0]} recipes`, '', 'RESULT', ...g.final.rows.map((r, i) => `${i + 1}. ${n(r.id)}${g.by(r.id).bot ? ' (computer)' : ''}: ${r.total}, ${r.foods} foods, missions done ${r.missions.filter(x => x.done).map(x => MISSIONS[x.id].name).join(', ') || 'none'}; not done ${r.missions.filter(x => !x.done).map(x => MISSIONS[x.id].name).join(', ') || 'none'}`), '',
+  return [`Night Market v${CFG.version}, table ${m.code}, ${g.players.length} players, ${g.cfg.days} days, ${WAYS[g.cfg.way]}, ${g.cfg.keep[0]} recipes, ${g.cfg.startCards} ingredients to start, ${g.cfg.morningCards} each morning`, '', 'RESULT', ...g.final.rows.map((r, i) => `${i + 1}. ${n(r.id)}${g.by(r.id).bot ? ' (computer)' : ''}: ${r.total}, ${r.foods} foods, missions done ${r.missions.filter(x => x.done).map(x => MISSIONS[x.id].name).join(', ') || 'none'}; not done ${r.missions.filter(x => !x.done).map(x => MISSIONS[x.id].name).join(', ') || 'none'}`), '',
     'POINTS AFTER EACH DAY', ...g.notes.map(d => `Day ${d.day}: ` + Object.entries(d.points).map(([k, v]) => `${k} ${v}`).join(', ')), '',
     'EACH PLAYER', ...g.players.map(p => `${p.name}${g.special(p) ? ', ' + g.special(p).name : ''}: ${p.served.length} foods, ${p.trades} swaps, ${p.empty} nights with nothing, ${p.noFood} days without food. Served: ${p.served.map(food).join(', ')}`), '', 'WHAT HAPPENED', ...g.log.map(l => `Day ${l.day}: ${l.text}`)].join('\n');
 }
@@ -74,7 +75,7 @@ io.on('connection', sock => {
     if (!host() || !d) return; const idle = !m.game || m.game.phase === 'final';
     if (d.op === 'bot' && idle && m.seats.length < CFG.seats.max) { m.game = null; const name = NAMES.find(x => !m.seats.some(s => s.name === x)) || 'Guest'; m.seats.push({ id: crypto.randomBytes(5).toString('hex'), token: null, name, bot: true, online: true, socket: null }); }
     if (d.op === 'remove' && idle) { const s = m.seats.find(x => x.id === d.id); if (s && s !== seat) { m.game = null; m.seats = m.seats.filter(x => x !== s); if (s.socket) s.socket.emit('gone'); } }
-    if (d.op === 'days' && [5, 6, 7].includes(d.v)) m.days = d.v; if (d.op === 'market' && [2, 3, 4].includes(d.v)) m.market = d.v; if (d.op === 'trade' && ['turns', 'open'].includes(d.v)) m.trade = d.v; if (d.op === 'recipes' && [2, 3].includes(d.v)) m.recipes = d.v; if (d.op === 'turn' && [20, 30, 45].includes(d.v)) m.turn = d.v;
+    if (d.op === 'days' && [5, 6, 7].includes(d.v)) m.days = d.v; if (d.op === 'market' && [2, 3, 4].includes(d.v)) m.market = d.v; if (d.op === 'way' && ['rounds', 'together', 'own'].includes(d.v) && d.v !== m.way) { if (d.v === 'own') m.recipes = 3; else if (m.way === 'own') m.recipes = CFG.keep[0]; m.way = d.v; } if (d.op === 'morning' && [2, 3, 4].includes(d.v)) m.morning = d.v; if (d.op === 'hand' && [4, 6, 8].includes(d.v)) m.start = d.v; if (d.op === 'recipes' && [2, 3].includes(d.v)) m.recipes = d.v; if (d.op === 'turn' && [20, 30, 45].includes(d.v)) m.turn = d.v;
     if (d.op === 'lobby' && m.game && m.game.phase === 'final') { m.game = null; gone(m); }
     if (d.op === 'start' && idle) { gone(m); if (m.seats.length < CFG.seats.min) { m.game = null; send(m); }  if (m.seats.length < CFG.seats.min) return no(`You need at least ${CFG.seats.min} players. Add computer players to fill up.`); return begin(m); }
     if (d.op === 'pause' && m.game && m.game.phase !== 'final') { if (m.paused) { m.deadline = Date.now() + m.left; m.paused = false; } else { m.left = Math.max(1500, m.deadline - Date.now()); m.paused = true; } }

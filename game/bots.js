@@ -70,9 +70,9 @@ function next(game, p) { // the next thing this player would do now, or null
   if (p.scout) return serveMove(game, p);
   if (game.phase === 'setup') { if (p.ready) return null; if (game.cfg.shared && !p.partner) { const o = game.shuffle(game.players.filter(q => q !== p)); return { t: 'partner', with: (o.find(q => !q.chosenBy) || o[0]).id }; } return choose(game, p); }
   if (game.phase === 'serve') return game.turn.who === p.id ? serveMove(game, p) || { t: 'ready' } : null;
-  if (game.phase === 'market' && game.turns) return tradeTurn(game, p);
+  if (game.phase === 'market' && game.tradeTurns) return tradeTurn(game, p);
   if (game.phase === 'market') {
-    const trade = !game.cfg.noTrade && !(game.cfg.loner && p.color === 0), now = Date.now(), serve = serveMove(game, p); if (serve && serve.t === 'serve') return serve;
+    const trade = !game.cfg.noTrade && !(game.cfg.loner && p.color === 0), now = Date.now(), serve = game.canServe(p) ? serveMove(game, p) : p.scout ? serveMove(game, p) : null; if (serve && serve.t !== 'triple' && serve.t !== 'recycle') return serve;
     if (trade) {
       const base = value(game, p, p.hand).v, gain = (get, lose) => value(game, p, plus(p.hand, get, lose)).v - base, has = a => a.every((n, g) => p.hand[g] >= n); let best = null;
       if (p.post) for (const [id, a] of Object.entries(p.answers)) { const d = gain(a.give, p.post.give); if (d > .3 && (!best || d > best.d)) best = { d, m: { t: 'accept', from: id, n: a.n } }; }
