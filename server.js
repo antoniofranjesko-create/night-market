@@ -1,7 +1,7 @@
 'use strict';
 const path = require('path'), http = require('http'), crypto = require('crypto'), express = require('express'), QR = require('qrcode');
 const { Server } = require('socket.io');
-const CFG = require('./game/config'), { Game } = require('./game/engine'), { ING, FOODS, BONUS, MISSIONS, SHARED, SPECIALS } = require('./game/foods'), bots = require('./game/bots');
+const CFG = require('./game/config'), { Game } = require('./game/engine'), { ING, FOODS, BONUS, MISSIONS, missionsFor, SHARED, SPECIALS } = require('./game/foods'), bots = require('./game/bots');
 const app = express(), server = http.createServer(app), io = new Server(server);
 app.set('trust proxy', 1);
 const pub = path.join(__dirname, 'public'), page = f => (q, r) => r.sendFile(path.join(pub, f));
@@ -57,7 +57,7 @@ function notes(m) {
 
 io.on('connection', sock => {
   let m = null, seat = null, tv = false; const no = t => sock.emit('oops', t);
-  sock.emit('rules', { ing: ING, bonus: BONUS, foods: FOODS, missions: MISSIONS.map(({ id, name, text, n, pts }) => ({ id, name, text, n, pts })), shared: SHARED.map(({ id, name, text, n, pts }) => ({ id, name, text, n, pts })), specials: SPECIALS.map(({ id, name, act, short, text, taste }) => ({ id, name, act, short, text, taste: taste && { label: taste.label, pts: taste.pts, tag: taste.tag } })) });
+  sock.emit('rules', { ing: ING, bonus: BONUS, foods: FOODS, missions: MISSIONS.map(({ id, name, text, n, pts }) => ({ id, name, text, n, pts })), missionSets: Object.fromEntries([5, 6, 7].map(d => [d, missionsFor(d).map(({ id, name, text, n, pts }) => ({ id, name, text, n, pts }))])), shared: SHARED.map(({ id, name, text, n, pts }) => ({ id, name, text, n, pts })), specials: SPECIALS.map(({ id, name, act, short, text, taste }) => ({ id, name, act, short, text, taste: taste && { label: taste.label, pts: taste.pts, tag: taste.tag } })) });
   const drop = () => { if (m && tv) m.tvs.delete(sock); if (m && seat && seat.socket === sock) { seat.socket = null; seat.online = false; const p = m.game && m.game.by(seat.id); if (p) { p.online = false; p.lostAt = Date.now(); } if (m.host === seat.id) { const h = m.seats.find(s => s.online && !s.bot); if (h) m.host = h.id; } send(m); } };
   const sit = (room, s) => { drop(); m = room; seat = s; tv = false; if (s.socket && s.socket !== sock) s.socket.emit('elsewhere'); s.socket = sock; s.online = true; const p = m.game && m.game.by(s.id); if (p) p.online = true; if (!m.host || !m.seats.some(x => x.id === m.host && x.online)) m.host = s.id; sock.emit('seated', { code: m.code, id: s.id }); send(m); };
   sock.on('tv', c => { const r = c && rooms.get(String(c).toUpperCase()); if (c && !r) return no('No table with that code.'); drop(); m = r || makeRoom(); tv = true; seat = null; m.tvs.add(sock); sock.emit('watching', m.code); sock.emit('state', view(m, null)); });

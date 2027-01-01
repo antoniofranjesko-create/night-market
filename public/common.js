@@ -12,8 +12,9 @@ const SHAPES = {
 };
 const KEYS = ['flour', 'rice', 'veg', 'egg', 'meat', 'cheese', 'fish', 'mystery'];
 const PAINT = ['#d8352a', '#1d5fc2', '#2b8a4b', '#e6a100', '#7a48b8', '#0c8b95', '#d64c8c', '#a8551c'];
-let ING = [], BONUS = {}, FOODS = [], MISSIONS = [], SHARED = [], SPECIALS = [];
-const learn = r => { ING = r.ing; BONUS = r.bonus; FOODS = r.foods; MISSIONS = r.missions; SHARED = r.shared; SPECIALS = r.specials; };
+let ING = [], BONUS = {}, FOODS = [], MISSIONS = [], SHARED = [], SPECIALS = [], MSETS = {};
+const forDays = s => { if (s && s.game && MSETS[s.game.days]) MISSIONS = MSETS[s.game.days]; }; // missions need more foods in a longer game
+const learn = r => { ING = r.ing; BONUS = r.bonus; FOODS = r.foods; MISSIONS = r.missions; MSETS = r.missionSets || {}; SHARED = r.shared; SPECIALS = r.specials; };
 const specText = s => `${s.text}${s.taste ? ` <b>+${s.taste.pts} for ${s.taste.label}.</b>` : ''}`;
 const what = o => [say(o.give), o.recipe !== null && o.recipe !== undefined ? `the ${FOODS[o.recipe].name} recipe` : ''].filter(Boolean).join(' + ');
 const pile = cards => { const a = Array(8).fill(0); for (const g of cards) a[g]++; return a; };

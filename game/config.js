@@ -1,7 +1,7 @@
 'use strict';
 // Every number in the game lives here. Change one, then run: npm run sim
 module.exports = {
-  version: '0.9.1',
+  version: '0.9.2',
   seats: { min: 3, max: 8 },
   days: 6,                 // host can pick 5, 6 or 7
   startCards: 6,

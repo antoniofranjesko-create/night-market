@@ -4,7 +4,7 @@
   sock.on('rules', learn); sock.on('connect', () => code ? sock.emit('tv', code) : welcome());
   sock.on('watching', c => { code = c; history.replaceState(null, '', '/tv?t=' + c); $('#start').hidden = true; });
   sock.on('oops', t => { code = ''; history.replaceState(null, '', '/tv'); welcome(t); });
-  sock.on('state', s => { S = s; if (s.left !== undefined) endAt = Date.now() + s.left; frozen = s.paused; draw(); });
+  sock.on('state', s => { S = s; forDays(s); if (s.left !== undefined) endAt = Date.now() + s.left; frozen = s.paused; draw(); });
   const welcome = (msg = '') => { const e = $('#start'); e.hidden = false; put(e, `<h1>Night Market</h1><p>${esc(msg) || 'This is the big screen. Everyone else plays on their phone.'}</p><button data-a="new">Open a new table</button><form data-a="watch"><input id="c" maxlength="4" aria-label="Table code" placeholder="Table code"><button>Show this table</button></form>`); };
   const P = id => S.game.players.find(p => p.id === id), food = i => FOODS[i], dot = p => `<span class="dot" style="--c:${PAINT[p.color]}"></span>`;
   const head = () => { const g = S.game; return `<h1>Night Market</h1>` + (g && g.day ? `<span>Day <b>${g.day}</b> of ${g.days}</span>` : '') + `<span class="code">${esc(location.host)}<br><b>${S.code}</b></span>` + (g && g.phase !== 'final' ? S.paused ? '<span class="clock">II</span>' : '<span class="clock" data-clock></span>' : '') + (document.fullscreenElement ? '' : '<button id="full" data-a="full">Full screen</button>'); };

@@ -1,12 +1,12 @@
 'use strict';
 // Computer players. They only use what a person could see: their own hand and recipes, offers and served foods.
 const { Game } = require('./engine');
-const { FOODS, MISSIONS, SHARED, size, progress, MEAT, FISH, MYSTERY } = require('./foods');
+const { FOODS, SHARED, size, progress, MEAT, FISH, MYSTERY } = require('./foods');
 const SURE = { draw: 1, take: 1, scout: 1.4, queue: 1.1, stop: .6, guess: .5, clear: .6 }, RARE = [1, 1, 1, 1.4, 1.5, 1.9, 2.1, 2.3], memo = new WeakMap();
 function worth(game, p, id, craving) { // points now, plus a share of any mission it helps
   const x = FOODS[id], mine = game.foods(p); let v = x.pts + (x.bonus ? SURE[x.bonus] : 0) + game.extra(p, id, craving);
   const step = (mi, list, pts) => { const a = progress(mi, list); return a >= mi.n ? 0 : (progress(mi, list.concat(x)) - a) / mi.n * pts * (.5 + a / mi.n); };
-  for (const q of p.missions) if (!q.done) v += step(MISSIONS[q.id], mine, MISSIONS[q.id].pts);
+  for (const q of p.missions) if (!q.done) v += step(game.missions[q.id], mine, game.missions[q.id].pts);
   for (const a of game.players) if (!a.shared.done && (a === p || a.partner === p.id) && a.partner) v += step(SHARED[a.shared.id], game.foods(a).concat(game.foods(game.by(a.partner))), 4);
   return v;
 }
@@ -32,7 +32,7 @@ const chance = y => y.reduce((q, n, g) => q * (n ? (1.15 - .28 * RARE[g]) * (n >
 function choose(game, p) { // which recipes and missions to keep
   const c = game.cfg, L = p.look, cost = x => x.need.reduce((a, n, g) => a + n * RARE[g], 0), combos = (n, k) => { const o = []; const go = (s, a) => { if (a.length === k) return o.push(a); for (let i = s; i < n; i++) go(i + 1, a.concat(i)); }; go(0, []); return o; };
   let best = null, sets = [{ r: {}, l: [] }]; for (const z of game.piles) sets = sets.flatMap(q => combos(L.recipes[z].length, c.keep[z]).map(a => ({ r: { ...q.r, [z]: a }, l: q.l.concat(a.map(i => FOODS[L.recipes[z][i]])) }))); for (const { r, l } of sets) { const v = l.reduce((s, x) => s + (x.pts + game.extra(p, x.id) + (x.bonus ? SURE[x.bonus] : 0)) / cost(x), 0) - .06 * [0, 1, 2, 3, 4, 5, 6].filter(g => l.some(x => x.need[g])).length + .1 * game.rnd(); if (!best || v > best.v) best = { v, r, l }; }
-  const fit = MISSIONS.map(q => q.progress ? .8 : best.l.filter(q.count).length / q.n), ms = L.missions.map((id, i) => ({ i, v: fit[id] * MISSIONS[id].pts + game.rnd() * .3 })).sort((a, b) => b.v - a.v).slice(0, c.missionKeep).map(x => x.i);
+  const fit = game.missions.map(q => q.progress ? .8 : best.l.filter(q.count).length / q.n), ms = L.missions.map((id, i) => ({ i, v: fit[id] * game.missions[id].pts + game.rnd() * .3 })).sort((a, b) => b.v - a.v).slice(0, c.missionKeep).map(x => x.i);
   return { t: 'setup', recipes: best.r, missions: ms };
 }
 function serveMove(game, p) {

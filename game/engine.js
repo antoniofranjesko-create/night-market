@@ -1,6 +1,6 @@
 'use strict';
 const CFG = require('./config');
-const { ING, FOODS, BONUS, MISSIONS, SHARED, SPECIALS, MEAT, FISH, MYSTERY, size, progress } = require('./foods');
+const { ING, FOODS, BONUS, missionsFor, SHARED, SPECIALS, MEAT, FISH, MYSTERY, size, progress } = require('./foods');
 const zero = () => [0, 0, 0, 0, 0, 0, 0, 0];
 const isHand = a => Array.isArray(a) && a.length === 8 && a.every(x => Number.isInteger(x) && x >= 0 && x <= 60);
 const covers = (h, a) => a.every((x, i) => h[i] >= x);
@@ -8,13 +8,13 @@ const words = a => a.map((x, i) => x ? `${x} ${ING[i].name.toLowerCase()}` : '')
 
 class Game {
   constructor(players, opts = {}) {
-    this.cfg = { ...CFG, ...opts, time: { ...CFG.time, ...(opts.time || {}) } }; const c = this.cfg;
+    this.cfg = { ...CFG, ...opts, time: { ...CFG.time, ...(opts.time || {}) } }; const c = this.cfg; this.missions = missionsFor(c.days);
     this.rnd = opts.rnd || Math.random; this.day = 0; this.log = []; this.notes = []; this.seq = 0;
     // real decks: when one runs out, its used cards are shuffled back in
     this.deck = this.shuffle(c.deck.flatMap((n, g) => Array(n).fill(g))); this.used = [];
     this.piles = c.oneDeck ? [0] : [2, 3, 4]; this.decks = {}; this.usedRecipes = {}; for (const z of this.piles) { this.decks[z] = this.shuffle(FOODS.filter(x => c.oneDeck || x.size === z).flatMap(x => Array(c.copies[x.size]).fill(x.id))); this.usedRecipes[z] = []; }
     const specs = this.shuffle((opts.specials || SPECIALS).map(x => x.id)), shared = this.shuffle(SHARED.map(x => x.id)), L = c.missionLook; let deal;
-    do deal = this.shuffle(Array(c.missionCopies).fill(MISSIONS.map(x => x.id)).flat()); while (players.some((_, i) => new Set(deal.slice(i * L, i * L + L)).size < L)); // nobody is dealt two the same
+    do deal = this.shuffle(Array(c.missionCopies).fill(this.missions.map(x => x.id)).flat()); while (players.some((_, i) => new Set(deal.slice(i * L, i * L + L)).size < L)); // nobody is dealt two the same
     this.players = players.map((p, i) => ({ id: p.id, name: p.name, color: i, bot: !!p.bot, online: true, hand: zero(), points: 0, today: 0, recipes: [], served: [], missions: [], look: null, partner: null, chosenBy: null, shared: null, spec: c.specialities ? specs[i % specs.length] : null, used: false, net: 0, queue: false, closed: false, pick: null, ready: false, drew: zero(), got: null, scout: null, post: null, answers: {}, passed: [], deal: null, trades: 0, empty: 0, noFood: 0, todayFoods: 0 }));
     for (const p of this.players) {
       const r = {}; for (const z of this.piles) { r[z] = []; for (let k = 0; k < c.look[z]; k++) { let i = this.decks[z].findIndex(f => !r[z].includes(f)); if (i < 0) i = 0; r[z].push(this.decks[z].splice(i, 1)[0]); } }
@@ -204,7 +204,7 @@ class Game {
   }
   gain(p, n) { p.points += n; p.today += n; }
   checkMissions(p) {
-    for (const x of p.missions) if (!x.done && progress(MISSIONS[x.id], this.foods(p)) >= MISSIONS[x.id].n) { x.done = true; this.gain(p, MISSIONS[x.id].pts); this.say(`${p.name} finishes a mission, ${MISSIONS[x.id].name}: +${MISSIONS[x.id].pts}.`, 'mission', p.id); }
+    for (const x of p.missions) if (!x.done && progress(this.missions[x.id], this.foods(p)) >= this.missions[x.id].n) { x.done = true; this.gain(p, this.missions[x.id].pts); this.say(`${p.name} finishes a mission, ${this.missions[x.id].name}: +${this.missions[x.id].pts}.`, 'mission', p.id); }
     for (const a of this.players) if (!a.shared.done && a.partner && (a === p || a.partner === p.id)) { const b = this.by(a.partner), s = SHARED[a.shared.id]; if (this.sharedCount(a) >= s.n) { a.shared.done = true; this.gain(a, s.pts); this.gain(b, s.pts); this.say(`${a.name} and ${b.name} finish ${s.name} together: +${s.pts} each.`, 'mission', p.id); } }
   }
   sharedCount(a) { return a.partner ? progress(SHARED[a.shared.id], this.foods(a).concat(this.foods(this.by(a.partner)))) : 0; }
@@ -244,7 +244,7 @@ class Game {
       log: this.log.filter(l => l.kind !== 'offer').slice(-14), final: this.final, cfg: { craving: this.cfg.craving, maxOffer: this.cfg.maxOffer, extra: this.cfg.lastPlaceExtra, keep: this.cfg.keep, missionKeep: this.cfg.missionKeep, recipes: this.cfg.recipes, tripleDraw: this.cfg.tripleDraw, clearOut: this.cfg.clearOut, growth: this.cfg.growth, shared: this.cfg.shared, daily: this.cfg.daily, specialities: this.cfg.specialities, way: this.cfg.way, tradeTurns: this.tradeTurns, cookTurns: this.cookTurns, morning: this.cfg.morningCards }
     };
     const p = id && this.by(id);
-    if (p) v.me = { id: p.id, hand: p.hand, recipes: p.recipes, look: p.look, missions: p.missions.map(x => ({ ...x, count: progress(MISSIONS[x.id], this.foods(p)) })), pick: p.pick, drew: p.drew, got: p.got, ready: p.ready, answers: p.answers, canServe: this.canServe(p), canClose: this.closable(p), sent: Object.fromEntries(this.players.filter(q => q.answers[p.id]).map(q => [q.id, q.answers[p.id]])), deal: p.deal, scout: p.scout, newRecipe: p.newRecipe === undefined ? null : p.newRecipe, extra: FOODS.map(x => this.extra(p, x.id, this.phase === 'night' || this.phase === 'board' ? this.nextCraving : this.craving)) };
+    if (p) v.me = { id: p.id, hand: p.hand, recipes: p.recipes, look: p.look, missions: p.missions.map(x => ({ ...x, count: progress(this.missions[x.id], this.foods(p)) })), pick: p.pick, drew: p.drew, got: p.got, ready: p.ready, answers: p.answers, canServe: this.canServe(p), canClose: this.closable(p), sent: Object.fromEntries(this.players.filter(q => q.answers[p.id]).map(q => [q.id, q.answers[p.id]])), deal: p.deal, scout: p.scout, newRecipe: p.newRecipe === undefined ? null : p.newRecipe, extra: FOODS.map(x => this.extra(p, x.id, this.phase === 'night' || this.phase === 'board' ? this.nextCraving : this.craving)) };
     return v;
   }
 }

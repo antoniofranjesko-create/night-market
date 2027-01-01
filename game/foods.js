@@ -26,16 +26,20 @@ const BONUS = {
 };
 // Missions are proved by the foods lying in front of you. count(food) says which foods help.
 const has = g => x => x.need[g] > 0, veggie = x => !x.need[MEAT] && !x.need[FISH], double = x => x.need.some(n => n > 1);
-const m = (name, text, n, pts, count) => ({ name, text, n, pts, count });
 const kinds = l => { const s = new Set(); for (const x of l) x.need.forEach((n, g) => n && s.add(g)); return s.size; };
-const MISSIONS = [
-  m('Fishmonger', 'Serve 3 foods with fish.', 3, 5, has(6)), m('Cheese counter', 'Serve 3 foods with cheese.', 3, 5, has(5)), m('Butcher', 'Serve 4 foods with meat.', 4, 5, has(4)), m('Egg run', 'Serve 4 foods with egg.', 4, 5, has(3)),
-  m('Baker', 'Serve 5 foods with flour.', 5, 5, has(0)), m('Paddy field', 'Serve 4 foods with rice.', 4, 5, has(1)), m('Greengrocer', 'Serve 5 foods with veg.', 5, 5, has(2)), m('No meat, no fish', 'Serve 5 foods without meat or fish.', 5, 5, veggie),
-  m('Big plates', 'Serve 3 foods that need 4 ingredients.', 3, 6, x => x.size === 4), m('Snack bar', 'Serve 5 foods that need 2 ingredients.', 5, 5, x => x.size === 2), m('Middle of the menu', 'Serve 4 foods that need 3 ingredients.', 4, 5, x => x.size === 3),
-  m('Show-off', 'Serve 6 foods with a bonus.', 6, 5, x => !!x.bonus), m('Plain cooking', 'Serve 5 foods without a bonus.', 5, 5, x => !x.bonus), m('Double helping', 'Serve 5 foods that need 2 of the same.', 5, 5, double)
-].map((x, id) => ({ id, ...x }));
-MISSIONS.push({ id: MISSIONS.length, name: 'Full set', text: 'Serve 2 foods that need 2 ingredients, 2 that need 3 and 2 that need 4.', n: 6, pts: 6, progress: l => [2, 3, 4].reduce((a, z) => a + Math.min(2, l.filter(x => x.size === z).length), 0) });
-MISSIONS.push({ id: MISSIONS.length, name: 'Whole pantry', text: 'Serve foods that use all 7 ingredients between them.', n: 7, pts: 3, progress: kinds });
+// [foods needed in a game of 5, 6 and 7 days]. # in the text is that number
+const m = (name, text, by, pts, count) => ({ name, text, by, pts, count });
+const SETS = [[2, 1, 1], [2, 2, 1], [2, 2, 2]]; // Full set: how many small, medium and large in 5, 6 and 7 days
+const DEFS = [
+  m('Fishmonger', 'Serve # foods with fish.', [2, 2, 2], 5, has(6)), m('Cheese counter', 'Serve # foods with cheese.', [2, 2, 2], 5, has(5)), m('Butcher', 'Serve # foods with meat.', [3, 3, 4], 5, has(4)), m('Egg run', 'Serve # foods with egg.', [2, 3, 3], 5, has(3)),
+  m('Baker', 'Serve # foods with flour.', [3, 4, 5], 5, has(0)), m('Paddy field', 'Serve # foods with rice.', [2, 3, 3], 5, has(1)), m('Greengrocer', 'Serve # foods with veg.', [3, 4, 4], 5, has(2)), m('No meat, no fish', 'Serve # foods without meat or fish.', [3, 4, 5], 5, veggie),
+  m('Big plates', 'Serve # foods that need 4 ingredients.', [2, 2, 2], 6, x => x.size === 4), m('Snack bar', 'Serve # foods that need 2 ingredients.', [3, 4, 4], 5, x => x.size === 2), m('Middle of the menu', 'Serve # foods that need 3 ingredients.', [3, 3, 4], 5, x => x.size === 3),
+  m('Show-off', 'Serve # foods with a bonus.', [4, 5, 5], 5, x => !!x.bonus), m('Plain cooking', 'Serve # foods without a bonus.', [3, 4, 5], 5, x => !x.bonus), m('Double helping', 'Serve # foods that need 2 of the same.', [3, 4, 5], 5, double),
+  { name: 'Full set', by: SETS.map(q => q[0] + q[1] + q[2]), pts: 6, text: d => { const q = SETS[d]; return `Serve ${q[0]} foods that need 2 ingredients, ${q[1]} that need${q[1] === 1 ? 's' : ''} 3 and ${q[2]} that need${q[2] === 1 ? 's' : ''} 4.`; }, progress: d => l => [2, 3, 4].reduce((a, z, i) => a + Math.min(SETS[d][i], l.filter(x => x.size === z).length), 0) },
+  { name: 'Whole pantry', by: [7, 7, 7], pts: 3, text: d => { const n = DEFS[15].by[d]; return `Serve foods that use ${n === 7 ? 'all 7' : n + ' different'} ingredients between them.`; }, progress: () => kinds }
+];
+const missionsFor = days => { const d = Math.max(0, Math.min(2, days - 5)); return DEFS.map((q, id) => ({ id, name: q.name, n: q.by[d], pts: q.pts, count: q.count, text: typeof q.text === 'function' ? q.text(d) : q.text.replace('#', q.by[d]), ...(q.progress ? { progress: q.progress(d) } : {}) })); };
+const MISSIONS = missionsFor(6);
 const g = (name, text, n, count) => ({ name, text, n, pts: 4, count });
 const SHARED = [
   g('Fish supper', 'Between you, serve 4 foods with fish.', 4, has(6)), g('Cheese board', 'Between you, serve 4 foods with cheese.', 4, has(5)), g('Barbecue', 'Between you, serve 7 foods with meat.', 7, has(4)), g('Breakfast club', 'Between you, serve 6 foods with egg.', 6, has(3)),
@@ -57,4 +61,4 @@ const SPECIALS = [
   { name: 'Regular', act: 'regular', short: '1 point for each stall won', text: 'Get 1 point each night you get your stall.', taste: t('foods with veg', 1, uses(2), 2) }
 ].map((x, id) => ({ id, taste: null, ...x }));
 const progress = (mi, list) => Math.min(mi.n, mi.progress ? mi.progress(list) : list.filter(mi.count).length);
-module.exports = { ING, FOODS, BONUS, MISSIONS, SHARED, SPECIALS, MEAT, FISH, MYSTERY, size, progress };
+module.exports = { ING, FOODS, BONUS, MISSIONS, missionsFor, DEFS, SETS, SHARED, SPECIALS, MEAT, FISH, MYSTERY, size, progress };
